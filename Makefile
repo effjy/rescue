@@ -676,7 +676,8 @@ strict:
 
 sanitize:
 	$(MAKE) clean
-	$(MAKE) -j4 CXXFLAGS='-std=c++17 -O1 -g3 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -D_XOPEN_SOURCE_EXTENDED -MMD -MP -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' all $(TEST_TARGETS)
+	$(MAKE) -j4 CXXFLAGS='-std=c++17 -O1 -g3 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -D_XOPEN_SOURCE_EXTENDED -MMD -MP -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' all $(TEST_TARGETS) \
+	  $(BASELINE_FIXTURE_HELPER) $(PERSISTENCE_COHERENCE_LIVE_TEST)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' $(MAKE) CXXFLAGS='-std=c++17 -O1 -g3 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -D_XOPEN_SOURCE_EXTENDED -MMD -MP -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' test
 	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_terminal.py ./$(TARGET)
 	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_evidence_rotation.py ./$(TARGET)
