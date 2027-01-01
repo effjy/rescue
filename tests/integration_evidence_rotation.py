@@ -27,8 +27,12 @@ def run(binary: str, private_key: str, evidence_dir: str, report_dir: str) -> st
                             "--evidence-rotate", "1"], env)
 
     output = bytearray()
-    deadline = time.monotonic() + 12.0
-    quit_at = time.monotonic() + 3.6
+    # Parallel and instrumented builds may take several seconds to start.
+    # Wait for real exports, then leave time to close the watch cleanly.
+    started = time.monotonic()
+    deadline = started + 20.0
+    next_check = started + 3.6
+    stop_sent = False
     status = None
     try:
         while time.monotonic() < deadline:
@@ -38,12 +42,16 @@ def run(binary: str, private_key: str, evidence_dir: str, report_dir: str) -> st
                     output.extend(os.read(fd, 65536))
                 except OSError:
                     pass
-            if time.monotonic() >= quit_at:
-                try:
-                    os.write(fd, b"qs")
-                except OSError:
-                    pass
-                quit_at = deadline + 1.0
+            now = time.monotonic()
+            if not stop_sent and now >= next_check:
+                next_check = now + 0.1
+                files = glob.glob(os.path.join(evidence_dir, "rescue-evidence-*.jsonl"))
+                if len(files) >= 2 or now >= deadline - 5.0:
+                    try:
+                        os.write(fd, b"qs")
+                    except OSError:
+                        pass
+                    stop_sent = True
             finished, candidate = os.waitpid(pid, os.WNOHANG)
             if finished == pid:
                 status = candidate
