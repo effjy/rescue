@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Exercise periodic evidence export, rotation, and multi-segment verification."""
+
+from __future__ import annotations
+
+import glob
+import os
+import pty
+import select
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def run(binary: str, private_key: str, evidence_dir: str, report_dir: str) -> str:
+    pid, fd = pty.fork()
+    if pid == 0:
+        env = dict(os.environ)
+        env.setdefault("TERM", "xterm-256color")
+        os.execve(binary, [binary, "--no-config", "--collector", "direct",
+                            "--calibration", "1", "--refresh", "50",
+                            "--report-dir", report_dir,
+                            "--evidence-key", private_key,
+                            "--evidence-dir", evidence_dir,
+                            "--evidence-rotate", "1"], env)
+
+    output = bytearray()
+    deadline = time.monotonic() + 12.0
+    quit_at = time.monotonic() + 3.6
+    status = None
+    try:
+        while time.monotonic() < deadline:
+            readable, _, _ = select.select([fd], [], [], 0.1)
+            if readable:
+                try:
+                    output.extend(os.read(fd, 65536))
+                except OSError:
+                    pass
+            if time.monotonic() >= quit_at:
+                try:
+                    os.write(fd, b"qs")
+                except OSError:
+                    pass
+                quit_at = deadline + 1.0
+            finished, candidate = os.waitpid(pid, os.WNOHANG)
+            if finished == pid:
+                status = candidate
+                break
+        if status is None:
+            os.kill(pid, 15)
+            _, status = os.waitpid(pid, 0)
+            raise RuntimeError("periodic evidence terminal session timed out")
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+    if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != 0:
+        raise RuntimeError("Rescue did not exit cleanly: " + output.decode(errors="replace"))
+    return output.decode(errors="replace")
+
+
+def main() -> int:
+    binary = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "./rescue")
+    try:
+        with tempfile.TemporaryDirectory(prefix="rescue-evidence-rotation-") as root:
+            private_key = os.path.join(root, "private.pem")
+            public_key = os.path.join(root, "public.pem")
+            evidence_dir = os.path.join(root, "segments")
+            os.mkdir(evidence_dir)
+            subprocess.run([binary, "baseline", "keygen", "--no-config",
+                            "--private", private_key, "--public", public_key],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run(binary, private_key, evidence_dir, root)
+            segments = sorted(glob.glob(os.path.join(evidence_dir, "rescue-evidence-*.jsonl")))
+            if len(segments) < 2:
+                raise RuntimeError(f"expected at least two rotated evidence segments, found {len(segments)}")
+            verified = subprocess.run([binary, "evidence", "verify-chain", *segments,
+                                       "--key", public_key], text=True, capture_output=True)
+            if verified.returncode != 0 or "SIGNED/VALID CHAIN" not in verified.stdout:
+                raise RuntimeError("rotated evidence chain did not verify: " + verified.stderr)
+            broken = subprocess.run([binary, "evidence", "verify-chain", *reversed(segments),
+                                     "--key", public_key], text=True, capture_output=True)
+            if broken.returncode == 0:
+                raise RuntimeError("reordered evidence segments unexpectedly verified")
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"Rescue evidence-rotation integration failed: {error}", file=sys.stderr)
+        return 1
+    print("Periodic evidence rotation and chain verification passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

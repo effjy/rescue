@@ -1,0 +1,47 @@
+[Unit]
+Description=Rescue privileged system telemetry collector
+Requires=rescue-collector.socket
+After=local-fs.target rescue-collector.socket
+
+[Service]
+Type=simple
+ExecStart=@BINDIR@/rescue-collector --idle-exit-ms 1000
+User=root
+Group=rescue
+
+# Collector runtime privilege envelope.  The service is a read-only observer:
+# retain only the capabilities needed for protected metadata/procfs/netlink reads.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE CAP_NET_ADMIN
+NoNewPrivileges=true
+
+# The collector does not need a writable host filesystem.  Home directories stay
+# visible read-only because persistence/inventory witnesses include user/root data.
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+PrivateDevices=true
+
+# No namespace creation, setuid/setgid file creation, realtime escalation, or
+# address families outside the inherited Unix socket and kernel netlink witnesses.
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+
+# Runtime collector code is single-process.  Deny process creation and privileged
+# kernel-control syscalls that are outside the observer contract.  CAP_SYS_PTRACE is
+# retained only for procfs access checks; ptrace/process_vm syscalls remain denied.
+SystemCallFilter=~clone clone3 fork vfork unshare setns ptrace process_vm_readv process_vm_writev
+SystemCallFilter=~@mount @module @reboot @swap @clock @raw-io bpf perf_event_open kexec_load kexec_file_load
+
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+UMask=0077
+Restart=on-failure
+RestartSec=2s

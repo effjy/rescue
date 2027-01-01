@@ -1,0 +1,84 @@
+# Rescue configuration defaults
+# Existing /etc/rescue/rescue.conf is preserved during upgrades.
+# Current package defaults are installed as /etc/rescue/rescue.conf.defaults.
+# Command-line options override values loaded from this file.
+
+[monitor]
+calibration_seconds = 30
+refresh_ms = 250
+process_scan_ms = 1000
+socket_scan_ms = 2000
+integrity_scan_ms = 5000
+mismatch_scan_ms = 10000
+metrics_scan_ms = 500
+
+[observations]
+max_entries = 50000
+trim_entries = 1000
+max_json_bytes = 1048576
+max_json_depth = 32
+max_string_bytes = 65536
+max_attributes = 128
+
+[reports]
+directory = .
+include_structured_metadata = true
+recent_observation_rows = 1000
+priority_observation_rows = 10000
+persistence_rows = 250
+memory_map_rows = 500
+evidence_private_key = 
+evidence_directory = 
+evidence_rotate_seconds = 0
+
+[archive]
+enabled = true
+directory = 
+segment_bytes = 8388608
+segment_seconds = 900
+max_bytes = 1073741824
+compression_level = 6
+flush_records = 256
+
+[persistence]
+watch_max = 8192
+watch_rebuild_seconds = 300
+
+[baseline]
+path = 
+public_key = 
+strict = false
+max_file_bytes = 16777216
+max_entries = 200000
+
+[collector]
+mode = auto
+socket = /run/rescue/collector.sock
+require = false
+allow_unprivileged_peer = false
+max_frame_bytes = 8388608
+process_event_poll_ms = 100
+process_event_max_batch = 2048
+process_event_loss_resolve_seconds = 300
+process_reconciliation_escalation_scans = 3
+process_reconciliation_stale_scans = 2
+process_reconciliation_max_details = 16
+network_event_poll_ms = 250
+network_event_max_batch = 512
+
+[coverage]
+# Active challenges are opt-in because they deliberately create benign local activity.
+active_challenges = false
+challenge_interval_seconds = 300
+challenge_jitter_seconds = 60
+challenge_lifetime_ms = 3500
+challenge_deadline_ms = 8000
+challenge_max_per_watch = 24
+
+[correlation]
+max_cases = 256
+window_seconds = 120
+resolve_seconds = 300
+
+[ui]
+color = true

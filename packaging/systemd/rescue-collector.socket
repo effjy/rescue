@@ -1,0 +1,15 @@
+[Unit]
+Description=Rescue privileged collector activation socket
+After=systemd-tmpfiles-setup.service
+
+[Socket]
+ListenSequentialPacket=/run/rescue/collector.sock
+SocketMode=0660
+SocketUser=root
+SocketGroup=rescue
+DirectoryMode=0750
+RemoveOnStop=true
+Service=rescue-collector.service
+
+[Install]
+WantedBy=sockets.target

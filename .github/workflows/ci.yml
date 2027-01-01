@@ -1,0 +1,44 @@
+name: rescue-ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gcc-native-pipewire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang libncurses-dev libssl-dev zlib1g-dev pkg-config python3 libpipewire-0.3-dev
+      - name: Require native PipeWire profile
+        run: make PIPEWIRE_AVAILABLE=1 pipewire-native-contract
+      - name: GCC release gate
+        run: make PIPEWIRE_AVAILABLE=1 release-check
+      - name: Root tmpfiles semantics
+        run: sudo make tmpfiles-runtime-test
+
+  clang-native-pipewire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang libncurses-dev libssl-dev zlib1g-dev pkg-config python3 libpipewire-0.3-dev
+      - name: Require native PipeWire profile
+        run: make PIPEWIRE_AVAILABLE=1 pipewire-native-contract
+      - name: Clang strict build and tests
+        run: make clean && make CXX=clang++ PIPEWIRE_AVAILABLE=1 check
+
+  gcc-pipewire-fallback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential libncurses-dev libssl-dev zlib1g-dev pkg-config python3
+      - name: Require fallback PipeWire profile
+        run: make PIPEWIRE_AVAILABLE=0 pipewire-fallback-contract
+      - name: Fallback strict build and tests
+        run: make clean && make PIPEWIRE_AVAILABLE=0 check

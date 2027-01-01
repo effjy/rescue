@@ -1,0 +1,1386 @@
+\documentclass[11pt,letterpaper,oneside]{report}
+
+\usepackage[letterpaper,margin=0.82in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{pifont}
+\usepackage{multicol}
+\usepackage{seqsplit}
+
+\definecolor{RescueNavy}{HTML}{071827}
+\definecolor{RescueBlue}{HTML}{0B3B60}
+\definecolor{RescueCyan}{HTML}{19B5D8}
+\definecolor{RescueTeal}{HTML}{00A99D}
+\definecolor{RescueGreen}{HTML}{34C759}
+\definecolor{RescueAmber}{HTML}{F4B942}
+\definecolor{RescueRed}{HTML}{E45756}
+\definecolor{RescuePurple}{HTML}{9B7EDE}
+\definecolor{RescueInk}{HTML}{17212B}
+\definecolor{RescueMuted}{HTML}{5F6B76}
+\definecolor{RescuePale}{HTML}{EEF5F8}
+\definecolor{RescueLine}{HTML}{CAD8DF}
+\definecolor{CodeBg}{HTML}{F5F8FA}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=RescueBlue,
+  urlcolor=RescueTeal,
+  citecolor=RescuePurple,
+  pdftitle={Rescue 0.1: Comprehensive Architecture and Operational Study},
+  pdfauthor={Prepared for Effjy},
+  pdfsubject={Technical study of the Rescue Linux heuristic integrity monitor},
+  pdfkeywords={Rescue, Linux, rootkit, malware, heuristic monitoring, ncurses, integrity}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{RescueBlue}{\textbf{RESCUE 0.1}}}
+\fancyhead[R]{\textcolor{RescueMuted}{Architecture and Operational Study}}
+\fancyfoot[L]{\textcolor{RescueMuted}{Prepared for Effjy}}
+\fancyfoot[R]{\textcolor{RescueMuted}{Page \thepage\ of \pageref*{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{RescueNavy}}
+  {\filleft\Large\color{RescueCyan}\chaptertitlename\ \thechapter}
+  {0.5ex}
+  {\titlerule\vspace{1.2ex}\Huge}
+  [\vspace{0.8ex}\titlerule]
+\titleformat{\section}{\Large\bfseries\color{RescueBlue}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{RescueTeal}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{RescueInk}}{\thesubsubsection}{0.7em}{}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.35em,topsep=0.35em}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=0.35em,topsep=0.35em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.2}
+
+\lstdefinestyle{rescuecpp}{
+  language=C++,
+  backgroundcolor=\color{CodeBg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{RescueBlue}\bfseries,
+  stringstyle=\color{RescueTeal},
+  commentstyle=\color{RescueMuted}\itshape,
+  numberstyle=\tiny\color{RescueMuted},
+  numbers=left,
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{RescueLine},
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  captionpos=b,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+\newtcolorbox{keypoint}[1][]{
+  enhanced,breakable,colback=RescuePale,colframe=RescueCyan,
+  boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={Key point},fonttitle=\bfseries,coltitle=RescueNavy,#1
+}
+\newtcolorbox{warningbox}[1][]{
+  enhanced,breakable,colback=RescueAmber!9,colframe=RescueAmber!85!black,
+  boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={Security limitation},fonttitle=\bfseries,coltitle=RescueInk,#1
+}
+\newtcolorbox{designbox}[1][]{
+  enhanced,breakable,colback=RescueGreen!6,colframe=RescueGreen!75!black,
+  boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={Design interpretation},fonttitle=\bfseries,coltitle=RescueInk,#1
+}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\good}{\textcolor{RescueGreen}{\ding{51}}}
+\newcommand{\caution}{\textcolor{RescueAmber!85!black}{\ding{115}}}
+\newcommand{\bad}{\textcolor{RescueRed}{\ding{55}}}
+\newcommand{\sevhigh}{\textcolor{RescueRed}{\textbf{HIGH}}}
+\newcommand{\sevmedium}{\textcolor{RescueAmber!85!black}{\textbf{MEDIUM}}}
+\newcommand{\sevlow}{\textcolor{RescueTeal}{\textbf{LOW}}}
+\newcommand{\sevinfo}{\textcolor{RescueBlue}{\textbf{INFO}}}
+
+\begin{document}
+\pagenumbering{gobble}
+
+\begin{titlepage}
+\pagecolor{RescueNavy}
+\color{white}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[RescueBlue] (current page.south west) rectangle ([xshift=2.2in]current page.north west);
+  \fill[RescueCyan] ([xshift=2.2in]current page.south west) rectangle ([xshift=2.27in]current page.north west);
+  \draw[RescueCyan,opacity=0.22,line width=1.2pt] ([xshift=-1.0in,yshift=-0.8in]current page.north east) circle (2.0in);
+  \draw[RescueTeal,opacity=0.18,line width=1.2pt] ([xshift=-0.3in,yshift=-1.8in]current page.north east) circle (2.7in);
+  \node[draw=RescueCyan,fill=RescueBlue,very thick,regular polygon,regular polygon sides=6,
+        minimum size=1.1in,text=white,font=\bfseries\Huge] at ([xshift=1.12in,yshift=-1.6in]current page.north west) {R};
+\end{tikzpicture}
+
+\vspace*{1.05in}
+\hspace*{1.75in}
+\begin{minipage}{0.69\textwidth}
+{\fontsize{21}{24}\selectfont\textcolor{RescueCyan}{RESCUE 0.1}}\\[0.25in]
+{\fontsize{31}{35}\selectfont\bfseries\raggedright Comprehensive Architecture\\ and Operational Study}\\[0.32in]
+{\Large A source-grounded examination of calibration, telemetry, heuristic detection, event handling, reporting, limitations, and future evolution}\\[0.6in]
+
+\begin{tcolorbox}[colback=white,colframe=RescueCyan,coltext=RescueInk,boxrule=0.8pt,arc=2mm]
+\color{RescueInk}
+\textbf{Scope:} Current keyboard-fixed Rescue 0.1 source\\
+\textbf{Source file:} \code{rescue.cpp}, 1,452 lines\\
+\textbf{Source SHA-256:}\\[-1mm]\scriptsize\nolinkurl{6aaa0ab157968409288303d4654d1032955548a6c7dee4e422d10350551fc4e9}
+\end{tcolorbox}
+
+\vfill
+{\large Prepared for \textbf{Effjy}}\\[0.08in]
+{\large July 31, 2026}\\[0.22in]
+{\small Technical study version 1.0}
+\end{minipage}
+\end{titlepage}
+\nopagecolor
+\color{RescueInk}
+
+\pagenumbering{roman}
+
+\chapter*{Document Purpose}
+\addcontentsline{toc}{chapter}{Document Purpose}
+This document explains how Rescue 0.1 works from startup to shutdown. It is not merely a user manual. It studies the program as a defensive monitoring system: what data it observes, how its 30-second calibration becomes a baseline, how changes become events or active findings, how the integrity score is calculated, what the terminal dashboard represents, how HTML reports are assembled, and where the design can and cannot provide security assurance.
+
+The analysis is grounded in the supplied \code{rescue.cpp}, \code{Makefile}, and \code{README.md}. Statements about current behavior refer to the source identified by the SHA-256 digest on the title page. The study also identifies implementation asymmetries, expected false positives, blind spots, operational risks, and a practical development path for Rescue 0.2 and beyond.
+
+\begin{warningbox}
+Rescue is a same-host, heuristic monitor. A clean dashboard does not prove that the kernel, boot chain, firmware, hypervisor, or hardware is uncompromised. A sufficiently privileged attacker may alter or fabricate the very operating-system views from which Rescue collects evidence.
+\end{warningbox}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Executive Summary}
+
+Rescue 0.1 is a single-process, read-only Linux monitoring application written in C++17. It uses Linux virtual filesystems and APIs to collect system state, OpenSSL to calculate SHA-256 hashes, and ncurses to render a live terminal dashboard. On launch, the application calibrates for 30 seconds by default. During this interval it accumulates or records selected observations as a baseline. After the interval ends, it compares current observations with that baseline and produces heuristic findings when differences match predefined rules.
+
+The program observes six broad areas:
+
+\begin{enumerate}
+  \item live resource telemetry: CPU, memory, root-filesystem usage, load average, uptime, network throughput, process counts, socket counts, module count, mount count, and kernel taint;
+  \item process activity: starts, exits, executable paths, user IDs, and tracing relationships;
+  \item network state: TCP and UDP endpoints from \code{/proc/net};
+  \item kernel and filesystem state: modules, mounts, selected sysctls, and fingerprints of critical files;
+  \item process-view consistency: comparison of a direct \code{/proc} enumeration with \code{/usr/bin/ps}; and
+  \item live directory events: inotify notifications for a small set of sensitive and temporary directories.
+\end{enumerate}
+
+Rescue distinguishes between an \emph{event} and a \emph{finding}. Events are timeline records and may simply describe ordinary activity. Findings represent conditions that remain active until the condition disappears or the object returns to its baseline state. This distinction is central to the design: the event feed is a forensic narrative, while the active-finding panel is the current risk-oriented state.
+
+The current scoring method begins at 100 and subtracts 25 points per active high-severity finding, 10 per medium finding, and 3 per low finding. The score is bounded at zero. This provides an operator-friendly summary but is not a probability, confidence score, or formal measure of compromise.
+
+\begin{keypoint}
+Rescue 0.1 is best understood as a local change detector and observability tool. It can make suspicious evidence visible, preserve a useful event timeline, and guide investigation. It does not independently establish trust in the machine that supplies its observations.
+\end{keypoint}
+
+\section{Current Strengths}
+
+\begin{itemize}
+  \item Small, reviewable architecture with no agent/server dependency.
+  \item Read-only monitoring behavior in the supplied implementation.
+  \item Multiple evidence classes rather than reliance on a single rootkit check.
+  \item Explicit calibration state and visible transition to monitoring.
+  \item Persistent findings with resolution events.
+  \item Root and non-root operation with honest visibility messaging.
+  \item Human-readable HTML report with escaped dynamic content.
+  \item Keyboard-only unattended workflow suitable for overnight observation.
+\end{itemize}
+
+\section{Most Important Constraints}
+
+\begin{itemize}
+  \item Calibration learns the current system, including any compromise already present.
+  \item All primary views are supplied by the same running kernel.
+  \item inotify watches are non-recursive and cover only six directory roots.
+  \item New modules and mounts are detected, but removals of baseline modules and mounts are not.
+  \item Process executable paths learned during calibration are currently used for inventory, not for detecting newly seen executable paths.
+  \item Network listeners have no process attribution, and remote endpoint activity creates events rather than persistent findings.
+  \item Reports are unsigned, unencrypted, and written using the invoking user's permissions and umask.
+\end{itemize}
+
+\chapter{System Goals and Threat Model}
+
+\section{Intended Goal}
+
+Rescue is designed to help a system owner notice observable changes that may indicate malware, unauthorized persistence, privilege abuse, tampering, or rootkit-like hiding behavior. Its operating model favors low deployment friction: compile one binary, launch it in a terminal, leave the host undisturbed during calibration, and allow continuous monitoring until the operator requests a report or quits.
+
+The software does not attempt automated remediation. This is a sound choice for version 0.1 because remediation can destroy evidence, interrupt legitimate services, or give a malicious component an opportunity to react. Rescue instead focuses on visibility and reporting.
+
+\section{Assets of Interest}
+
+The implementation implicitly treats the following as security-relevant assets:
+
+\begin{itemize}
+  \item process visibility and executable provenance;
+  \item listening network services and established endpoint activity;
+  \item loaded kernel code;
+  \item mounted filesystems;
+  \item account, authorization, loader, shell, SSH, scheduling, and administrative files;
+  \item selected security-hardening sysctls;
+  \item privileged processes and their tracing state;
+  \item integrity of common inspection utilities such as \code{ps}, \code{ls}, and \code{ss}; and
+  \item an operator-readable event chronology.
+\end{itemize}
+
+\section{Adversary Behaviors Rescue May Expose}
+
+Rescue may reveal evidence associated with the following behaviors:
+
+\begin{itemize}
+  \item launching a payload from \code{/tmp}, \code{/var/tmp}, or \code{/dev/shm};
+  \item continuing execution from an executable that has been deleted;
+  \item using a \code{memfd} executable;
+  \item opening an unexpected listening socket;
+  \item loading a kernel module after calibration;
+  \item introducing a new mount;
+  \item changing monitored account, loader, administrative, or inspection-tool files;
+  \item weakening or otherwise changing selected kernel security controls;
+  \item attaching a tracer to PID 1 or a root-owned process;
+  \item creating a persistent disagreement between two process enumeration paths; or
+  \item modifying watched paths, especially executable files in temporary directories.
+\end{itemize}
+
+\section{Out-of-Scope or Weakly Covered Threats}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.65\textwidth}}
+\caption{Important threat classes outside reliable Rescue 0.1 coverage}\label{tab:outofscope}\\
+\toprule
+\textbf{Threat class} & \textbf{Reason for limited coverage} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Threat class} & \textbf{Reason for limited coverage} \\
+\midrule
+\endhead
+Kernel rootkit controlling \code{/proc} & Most observations originate in kernel-provided virtual files. A compromised kernel can omit or falsify entries. \\
+Bootkit or firmware implant & Rescue begins after the operating system has booted and does not verify firmware, bootloader, kernel image, or measured-boot evidence. \\
+User-space malware using normal paths & A payload launched from a conventional executable path may generate only ordinary process events unless it changes another monitored object. \\
+Fileless techniques beyond visible \code{memfd} paths & In-memory modification, injected code, JIT abuse, and remote-thread techniques are not generally inspected. \\
+Short-lived activity & Polling intervals can miss processes, sockets, modules, or mounts that appear and disappear between scans. \\
+Persistence outside monitored files & Systemd units, user autostart paths, containers, browser extensions, shell-specific files, and many other persistence locations are not comprehensively enumerated. \\
+Encrypted or covert network traffic & Rescue counts endpoints and throughput but does not inspect payloads, DNS semantics, TLS metadata, or traffic patterns. \\
+Container and namespace isolation & Scans primarily reflect the namespace in which Rescue runs and do not map all namespace, cgroup, or container contexts. \\
+\bottomrule
+\end{longtable}
+
+\chapter{Architecture Overview}
+
+\section{Single-Process Design}
+
+Rescue is implemented as a single C++ process centered on the \code{RescueApp} class. The application initializes system identity, configures ncurses, repeatedly polls data sources according to fixed schedules, updates current state, emits events and findings, draws the dashboard, and waits briefly for keyboard input.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=8mm and 9mm,
+  box/.style={draw=RescueBlue,fill=RescuePale,rounded corners=2mm,minimum height=9mm,align=center,font=\small,text width=31mm},
+  src/.style={draw=RescueTeal,fill=RescueTeal!7,rounded corners=2mm,minimum height=8mm,align=center,font=\scriptsize,text width=27mm},
+  sink/.style={draw=RescuePurple,fill=RescuePurple!8,rounded corners=2mm,minimum height=9mm,align=center,font=\small,text width=31mm},
+  arrow/.style={-{Latex[length=2.3mm]},thick,draw=RescueMuted}
+]
+  \node[src] (proc) {\code{/proc} and \code{/proc/sys}};
+  \node[src,below=of proc] (fs) {Filesystem metadata and contents};
+  \node[src,below=of fs] (ino) {inotify event queue};
+  \node[src,below=of ino] (os) {uname, os-release, passwd DB};
+
+  \node[box,right=17mm of fs] (collect) {Collectors and parsers};
+  \node[box,right=of collect] (state) {Current snapshots and baseline};
+  \node[box,right=of state] (detect) {Comparison and heuristic rules};
+
+  \node[sink,above right=8mm and 12mm of detect] (ui) {ncurses dashboard};
+  \node[sink,right=12mm of detect] (events) {Event history and active findings};
+  \node[sink,below right=8mm and 12mm of detect] (html) {HTML report};
+
+  \draw[arrow] (proc) -- (collect);
+  \draw[arrow] (fs) -- (collect);
+  \draw[arrow] (ino) -- (collect);
+  \draw[arrow] (os) -- (collect);
+  \draw[arrow] (collect) -- (state);
+  \draw[arrow] (state) -- (detect);
+  \draw[arrow] (detect) -- (ui);
+  \draw[arrow] (detect) -- (events);
+  \draw[arrow] (events) -- (html);
+  \draw[arrow] (state) |- (html);
+\end{tikzpicture}%
+}
+\caption{High-level Rescue 0.1 data flow}
+\label{fig:architecture}
+\end{figure}
+
+\section{Core Data Structures}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{0.20\textwidth} X X}
+\toprule
+\textbf{Type} & \textbf{Purpose} & \textbf{Important fields} \\
+\midrule
+Event & Immutable timeline entry describing observed activity or state transition. & timestamp, severity, category, message \\
+Finding & Persistent condition keyed in a map and capable of becoming resolved. & severity, category, message, firstSeen, lastSeen, active \\
+ProcessInfo & Minimal process record read from \code{/proc}. & PID, UID, tracer PID, command name, executable symlink target \\
+SocketSnapshot & Parsed network state. & listener set, remote-flow set, established count \\
+Metrics & Live dashboard measurements. & CPU, memory, disk, load, network rates, counts, uptime, taint \\
+Baseline & State learned during calibration and later treated as normal. & listeners, remotes, modules, mounts, executable paths, file fingerprints, sysctls, taint \\
+Options & Command-line configuration. & calibration seconds, refresh milliseconds, report directory, color flag \\
+\bottomrule
+\end{tabularx}
+\caption{Principal in-memory data structures}
+\label{tab:structures}
+\end{table}
+
+\section{State Ownership}
+
+The \code{RescueApp} object owns both current snapshots and baseline data. It also owns event and finding collections, scan timestamps, prior counters required for rate calculations, the inotify watcher, UI state, and machine identity. This concentrates responsibility and makes the version 0.1 control flow easy to follow, although it will become a scalability constraint as more collectors are added.
+
+\begin{designbox}
+A single-process monolith is reasonable for a prototype because it minimizes synchronization, packaging, and IPC complexity. Before adding privileged collectors such as eBPF or raw audit interfaces, Rescue should split into a small privileged acquisition component and an unprivileged analysis/UI component.
+\end{designbox}
+
+\chapter{Program Lifecycle}
+
+\section{Command-Line Parsing}
+
+Before creating the application, \code{main()} installs handlers for \code{SIGINT} and \code{SIGTERM}, parses command-line options, validates numeric ranges, and verifies that the report directory already exists and is a directory.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{0.28\textwidth} p{0.18\textwidth} X}
+\toprule
+\textbf{Option} & \textbf{Default / range} & \textbf{Behavior} \\
+\midrule
+--calibration SECONDS & 30; 1--3600 & Sets the baseline learning interval. \\
+--refresh MS & 250; 50--5000 & Sets ncurses keyboard wait and nominal UI refresh cadence. \\
+--report-dir PATH & current directory & Selects where timestamped HTML reports are written. \\
+--no-color & color enabled & Disables terminal color initialization. \\
+-h, --help & n/a & Prints command-line help and exits. \\
+\bottomrule
+\end{tabularx}
+\caption{Rescue command-line options}
+\end{table}
+
+\section{Initialization}
+
+The constructor records steady-clock timestamps, initializes each scan timer so the first scan occurs promptly, obtains hostname and kernel identity through \code{uname()}, reads \code{PRETTY_NAME} from \code{/etc/os-release}, resolves the effective user name, and records whether the effective UID is zero.
+
+The ncurses setup then performs the following:
+
+\begin{itemize}
+  \item enters cbreak mode so characters are available without waiting for Enter;
+  \item disables terminal echo;
+  \item enables keypad translation;
+  \item sets \code{getch()} to wait up to the configured refresh interval;
+  \item hides the cursor; and
+  \item initializes severity and dashboard color pairs when supported.
+\end{itemize}
+
+The timed \code{getch()} behavior is the keyboard reliability fix in the current source. Instead of sampling input non-blockingly and then sleeping separately, the program waits within ncurses for up to one refresh interval. This keeps the dashboard responsive while allowing \code{h}, \code{p}, \code{q}, and \code{R}/\code{r} to be recognized reliably.
+
+\section{Lifecycle State Machine}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  state/.style={draw=RescueBlue,fill=RescuePale,rounded corners=3mm,minimum width=35mm,minimum height=12mm,align=center,font=\small\bfseries},
+  terminal/.style={draw=RescuePurple,fill=RescuePurple!9,rounded corners=3mm,minimum width=31mm,minimum height=11mm,align=center,font=\small\bfseries},
+  arrow/.style={-{Latex[length=2.4mm]},thick,draw=RescueMuted},
+  note/.style={font=\scriptsize,align=center,text=RescueMuted}
+]
+  \node[terminal] (start) {Start};
+  \node[state,right=15mm of start] (init) {Initialize};
+  \node[state,right=15mm of init] (cal) {Calibrating};
+  \node[state,right=15mm of cal] (mon) {Monitoring};
+  \node[terminal,below=19mm of mon] (stop) {Clean shutdown};
+
+  \draw[arrow] (start) -- (init);
+  \draw[arrow] (init) -- (cal);
+  \draw[arrow] (cal) -- node[above,note]{timer expires\\baseline locked} (mon);
+  \draw[arrow] (mon) -- node[right,note]{q/Q, SIGINT,\\or SIGTERM} (stop);
+  \draw[arrow] (cal) |- node[pos=0.65,below,note]{q/Q or signal} (stop);
+  \draw[arrow,loop above] (cal) to node[note]{collect baseline\\draw, read key} (cal);
+  \draw[arrow,loop above] (mon) to node[note]{scan, detect,\\draw, read key} (mon);
+\end{tikzpicture}
+\caption{Rescue lifecycle and principal state transition}
+\label{fig:lifecycle}
+\end{figure}
+
+\section{Main Loop}
+
+Each loop iteration performs six conceptual steps:
+
+\begin{enumerate}
+  \item obtain the current steady-clock time;
+  \item determine whether calibration is still active and finalize it on the transition edge;
+  \item drain available inotify events;
+  \item run scanners whose scheduled interval has elapsed;
+  \item redraw the terminal dashboard; and
+  \item call \code{getch()} and dispatch a keyboard command if one arrived.
+\end{enumerate}
+
+\begin{lstlisting}[style=rescuecpp,caption={Simplified main-loop behavior derived from Rescue 0.1}]
+while (!quit && !signal_requested) {
+    now = steady_clock::now();
+    calibrating = now < calibration_end;
+    if (calibration_just_ended) finishCalibration();
+
+    pollFilesystemEvents();
+    performScans(now);
+    draw();
+
+    switch (getch()) {
+        case 'q': case 'Q': quit = true; break;
+        case 'r': case 'R': saveReport(); break;
+        case 'p': case 'P': togglePausedEventView(); break;
+        case 'c': case 'C': clearEventHistory(); break;
+        case 'h': case 'H': toggleHelp(); break;
+    }
+}
+\end{lstlisting}
+
+\chapter{Calibration and Baseline Semantics}
+
+\section{Purpose of Calibration}
+
+The default 30-second calibration interval provides a local reference point. The operator is expected to leave the system in the condition considered normal. During this phase, Rescue collects state but suppresses most anomaly logic and suppresses live filesystem event logging. At the boundary, it marks the baseline as locked and begins comparison.
+
+Calibration is not a trust ceremony. It answers, ``What did this running system look like during the learning window?'' It does not answer, ``Was this system known-good?''
+
+\section{What Becomes Baseline}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.41\textwidth}}
+\caption{Baseline capture behavior}\label{tab:baseline}\\
+\toprule
+\textbf{Object} & \textbf{Calibration behavior} & \textbf{Post-calibration use} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Object} & \textbf{Calibration behavior} & \textbf{Post-calibration use} \\
+\midrule
+\endhead
+Listening sockets & Union of listeners seen across socket scans, plus final current snapshot. & New listener absent from the union becomes a medium finding. \\
+Remote endpoints & Union of established remote-flow strings seen during calibration. & Stored and reported indirectly, but not currently used for a baseline finding. New endpoints are compared with the previous snapshot for event generation. \\
+Kernel modules & Union of modules seen during integrity scans, plus final current snapshot. & Newly loaded module absent from baseline becomes a medium finding. \\
+Mounts & Union of mount descriptions seen during integrity scans, plus final current snapshot. & New mount absent from baseline becomes a low finding. \\
+Process executable paths & Union of non-empty \code{/proc/PID/exe} targets seen each second. & Used for baseline/current inventory counts, not currently used to alert on a newly observed ordinary path. \\
+Critical file fingerprints & Replaced by the latest full scan; finalized from the latest current snapshot. & Any fingerprint inequality becomes a medium or high integrity finding. \\
+Security sysctls & Replaced by the latest scan; finalized from the latest current snapshot. & Any value inequality becomes a medium kernel finding. \\
+Kernel taint & Replaced by the latest scanned value and read again at finalization. & Any later value difference becomes a medium finding. \\
+\bottomrule
+\end{longtable}
+
+\section{Union Baselines Versus Point-in-Time Baselines}
+
+The baseline is intentionally asymmetric. Ephemeral inventory sets such as listeners, modules, mounts, and process executable paths are accumulated as unions during calibration. This reduces false positives when a legitimate object appears only briefly during the learning window. File fingerprints and sysctls, by contrast, use the latest value rather than preserving every observed version.
+
+This behavior has consequences:
+
+\begin{itemize}
+  \item A short-lived listener during calibration is permanently accepted for that run even if it was accidental or malicious.
+  \item A module that appears briefly during calibration is accepted if it reappears later.
+  \item A file modified twice during calibration is represented only by its final observed fingerprint.
+  \item An executable path present during calibration is counted in inventory but does not affect current path anomaly rules.
+\end{itemize}
+
+\begin{warningbox}
+An attacker active before or during calibration can intentionally shape the learned baseline. A future trusted-baseline mode should be created offline, signed, versioned, and explicitly approved rather than learned silently from an unverified running host.
+\end{warningbox}
+
+\chapter{Collection and Telemetry}
+
+\section{Scan Schedule}
+
+Rescue uses a mixed event-driven and polling design. The configured refresh interval governs keyboard waiting and nominal draw cadence, while security collectors have fixed schedules.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} X}
+\toprule
+\textbf{Activity} & \textbf{Interval} & \textbf{Purpose} \\
+\midrule
+Keyboard wait and redraw loop & 250 ms default & Responsive terminal operation; configurable with \code{--refresh}. \\
+Metric refresh & 500 ms & CPU, memory, disk, load, uptime, network rates, and count metrics. \\
+Process scan & 1 second & Start/exit events, suspicious executable paths, tracer relationships. \\
+Socket scan & 2 seconds & New listeners and established endpoint activity. \\
+Integrity scan & 5 seconds & Modules, mounts, critical file fingerprints, sysctls, kernel taint. \\
+Process-view comparison & 10 seconds & Persistent disagreement between \code{/proc} and \code{ps}; disabled during calibration. \\
+inotify polling & Every loop & Drains queued events from watched directories. \\
+\bottomrule
+\end{tabularx}
+\caption{Collector and UI schedule}
+\label{tab:schedule}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.72cm,y=0.62cm,font=\scriptsize]
+  \draw[->,thick,RescueMuted] (0,0) -- (15,0) node[right]{seconds};
+  \foreach \x in {0,1,...,14} {\draw[RescueLine] (\x,0.12)--(\x,-0.12) node[below=2pt]{\x};}
+  \foreach \y/\label in {1/Metrics,2/Processes,3/Sockets,4/Integrity,5/Process view} {
+    \node[left,align=right] at (0,\y) {\label};
+    \draw[RescueLine] (0,\y)--(14,\y);
+  }
+  \foreach \x in {0,0.5,...,14} \fill[RescueCyan] (\x,1) circle (1.7pt);
+  \foreach \x in {0,1,...,14} \fill[RescueTeal] (\x,2) circle (2pt);
+  \foreach \x in {0,2,...,14} \fill[RescuePurple] (\x,3) circle (2.2pt);
+  \foreach \x in {0,5,10} \fill[RescueAmber] (\x,4) circle (2.4pt);
+  \foreach \x in {0,10} \fill[RescueRed] (\x,5) circle (2.6pt);
+\end{tikzpicture}
+\caption{Relative polling cadence after calibration}
+\label{fig:cadence}
+\end{figure}
+
+\section{CPU Utilization}
+
+Rescue reads aggregate counters from \code{/proc/stat}. It stores the previous total and idle counters, then calculates utilization over the interval:
+
+\[
+\mathrm{CPU\%} = 100 \times \frac{\Delta \mathrm{total} - \Delta \mathrm{idle}}{\Delta \mathrm{total}}.
+\]
+
+The first sample has no previous counter and therefore reports zero until a valid delta is available. The calculation includes user, nice, system, idle, I/O wait, IRQ, soft IRQ, and steal time. Idle is defined as idle plus I/O wait.
+
+\section{Memory, Disk, Load, and Uptime}
+
+Memory usage is based on \code{MemTotal} and \code{MemAvailable} from \code{/proc/meminfo}:
+
+\[
+\mathrm{Memory\%} = 100 \times \frac{\mathrm{MemTotal} - \mathrm{MemAvailable}}{\mathrm{MemTotal}}.
+\]
+
+Root-filesystem usage is obtained with \code{statvfs("/")} and uses total blocks minus free blocks. Because it uses \code{f_bfree}, the percentage can differ from tools that use blocks available to an unprivileged user.
+
+Load averages come from \code{getloadavg()}, and uptime is read from \code{/proc/uptime}.
+
+\section{Network Throughput}
+
+The program sums receive and transmit bytes for all interfaces except loopback using \code{/proc/net/dev}. Rates are calculated from counter differences divided by elapsed metric time:
+
+\[
+\mathrm{rate} = \frac{\mathrm{current\ bytes} - \mathrm{previous\ bytes}}{\mathrm{elapsed\ seconds}}.
+\]
+
+Counter decreases are treated conservatively by leaving the rate at zero for that direction. This accommodates interface resets or counter discontinuities without underflow.
+
+\section{Process Collection}
+
+Rescue enumerates numeric directories under \code{/proc}. For each visible PID it reads:
+
+\begin{itemize}
+  \item \code{/proc/PID/comm} for the short command name;
+  \item \code{/proc/PID/exe} with \code{readlink()} for the executable target;
+  \item the real UID from the \code{Uid:} line of \code{/proc/PID/status}; and
+  \item \code{TracerPid:} from the same status file.
+\end{itemize}
+
+Processes can exit while being read, so empty names, executable paths, or partial records are expected. Rescue tolerates those races rather than treating them as findings.
+
+After calibration, process starts and exits are derived by PID-set comparison with the prior one-second snapshot. To prevent bursts from flooding the event list, each scan logs at most 12 individual starts and 8 individual exits, followed by a summary event for additional changes.
+
+\section{Socket Collection}
+
+Rescue parses four kernel tables:
+
+\begin{itemize}
+  \item \code{/proc/net/tcp};
+  \item \code{/proc/net/tcp6};
+  \item \code{/proc/net/udp}; and
+  \item \code{/proc/net/udp6}.
+\end{itemize}
+
+It decodes little-endian IPv4 addresses, rearranges IPv6 words before calling \code{inet_ntop()}, converts hexadecimal ports, and builds protocol-prefixed endpoint strings. TCP state \code{0A} is treated as listening. UDP state \code{07} is treated as a listener-like bound endpoint. State \code{01} increments the established count and produces a local-to-remote flow string.
+
+\begin{keypoint}
+Socket records are not mapped to PIDs or executable paths in Rescue 0.1. A new listener can therefore be identified by address and port but not attributed to the process that owns it.
+\end{keypoint}
+
+\section{Kernel Modules and Mounts}
+
+Loaded module names are read from the first field of each \code{/proc/modules} line. Mounts are read from \code{/proc/self/mounts} and represented as a combined string containing mountpoint, filesystem type, and source device.
+
+Using \code{/proc/self/mounts} means the result reflects the mount namespace visible to Rescue. A monitor launched inside a container or restricted namespace may not see host mounts.
+
+\section{Security Sysctls}
+
+Rescue monitors these values:
+
+\begin{itemize}
+  \item \code{kernel.kptr_restrict};
+  \item \code{kernel.dmesg_restrict};
+  \item \code{kernel.perf_event_paranoid};
+  \item \code{kernel.yama.ptrace_scope};
+  \item \code{kernel.modules_disabled};
+  \item \code{fs.protected_hardlinks}; and
+  \item \code{fs.protected_symlinks}.
+\end{itemize}
+
+An unreadable or empty value becomes the literal string \code{unavailable}. Later changes are determined by string inequality, so a visibility transition from a value to \code{unavailable}, or the reverse, is itself detectable.
+
+\section{Critical File Fingerprints}
+
+The monitored path list is:
+
+\begin{multicols}{2}
+\begin{itemize}
+  \item \code{/etc/passwd}
+  \item \code{/etc/group}
+  \item \code{/etc/shadow}
+  \item \code{/etc/sudoers}
+  \item \code{/etc/ld.so.preload}
+  \item \code{/etc/ssh/sshd_config}
+  \item \code{/etc/crontab}
+  \item \code{/etc/profile}
+  \item \code{/etc/bash.bashrc}
+  \item \code{/usr/bin/sudo}
+  \item \code{/usr/bin/ss}
+  \item \code{/usr/bin/ps}
+  \item \code{/usr/bin/ls}
+\end{itemize}
+\end{multicols}
+
+For each path, Rescue creates a compound fingerprint. It records permission mode, UID, GID, size, and modification time. Regular files additionally receive a SHA-256 digest using OpenSSL EVP. Symbolic links record their targets. Missing files and read failures are represented by fixed status strings.
+
+This design detects more than content changes: permission, ownership, size, or timestamp changes also alter the fingerprint. It also means an mtime-only change creates a finding even if the final file bytes equal the baseline.
+
+\section{Kernel Taint}
+
+The integer from \code{/proc/sys/kernel/tainted} is recorded. Rescue does not decode individual bit meanings; it simply compares the current integer with the baseline. Any difference in either direction is a medium finding.
+
+\section{inotify Directory Events}
+
+The \code{InotifyWatcher} creates a nonblocking, close-on-exec inotify descriptor and attempts to watch:
+
+\begin{itemize}
+  \item \code{/etc};
+  \item \code{/usr/local/bin};
+  \item \code{/usr/local/sbin};
+  \item \code{/tmp};
+  \item \code{/var/tmp}; and
+  \item \code{/dev/shm}.
+\end{itemize}
+
+The mask includes create, delete, move-from, move-to, close-after-write, and attribute changes. Events are translated into simple actions such as created, removed, written, or metadata changed.
+
+\begin{warningbox}
+The watches are not recursive. Changes in existing subdirectories under \code{/etc} or another watched root are not automatically observed unless they also affect the watched directory entry itself. inotify events during calibration are discarded. Queue overflow is not explicitly detected or reported.
+\end{warningbox}
+
+\chapter{Heuristic Detection Logic}
+
+\section{Events Versus Findings}
+
+An event is appended to a vector with timestamp, severity, category, and message. The collection is capped at 50,000 entries. When the cap is exceeded, the oldest 1,000 events are erased in one batch.
+
+A finding is stored in a map under a stable key such as \code{listener:tcp4 0.0.0.0:8080} or \code{file:/etc/passwd}. The \code{setFinding()} method implements state transitions:
+
+\begin{itemize}
+  \item a newly active condition creates or reactivates a finding and emits an event;
+  \item a still-active condition updates last-seen time, message, and severity without repeating the event; and
+  \item a condition that disappears becomes inactive and emits an informational ``Resolved'' event.
+\end{itemize}
+
+This avoids repetitive alerts on every polling cycle while preserving first and last observation times.
+
+\section{Suspicious Executable Paths}
+
+After calibration, every visible process executable path is checked for these substrings:
+
+\begin{itemize}
+  \item \code{/tmp/};
+  \item \code{/var/tmp/};
+  \item \code{/dev/shm/};
+  \item \code{ (deleted)}; and
+  \item \code{/memfd:}.
+\end{itemize}
+
+A deleted executable is high severity. Other matched paths are medium severity. Findings are keyed by PID, so they resolve when that PID disappears or no longer matches.
+
+\begin{designbox}
+This rule intentionally favors visibility over certainty. Installers, test programs, AppImages, build systems, and legitimate memory-backed executables can trigger it. Conversely, malware executed from a normal filesystem path will not trigger this rule merely because it is new.
+\end{designbox}
+
+\section{Tracing of Privileged Processes}
+
+If \code{TracerPid} is nonzero and the target process is either UID 0 or PID 1, Rescue creates a medium finding. This can expose debuggers, injectors, instrumentation, or tampering against privileged processes. Legitimate diagnostic tools can produce the same condition.
+
+\section{New Listening Socket}
+
+A listener not seen at any point during calibration becomes a medium finding. The finding remains active while the listener is present and resolves when it disappears.
+
+The rule covers TCP listening sockets and UDP sockets represented by state \code{07}. Because no owning PID is reported, the operator must use another trusted tool to attribute the endpoint.
+
+\section{Remote Endpoint Activity}
+
+For established flows, Rescue compares the current remote-flow set with the immediately previous socket snapshot. One to ten new endpoints produce an informational event. More than ten produce a low-severity burst event. These are not persistent findings and are not compared with the calibration baseline even though baseline remote endpoints are stored.
+
+\section{New Kernel Module}
+
+A module name absent from the calibration union becomes a medium finding. If it is later unloaded, the finding resolves. Rescue does not flag disappearance of a module that was present in the baseline.
+
+\section{New Mount}
+
+A mount description absent from the calibration union becomes a low finding and resolves when removed. Rescue does not flag removal of a baseline mount. Because the key includes mountpoint, filesystem type, and source device, a remount with altered representation may appear new.
+
+\section{Critical File Change}
+
+Any compound fingerprint change creates an integrity finding. Four paths are assigned high severity:
+
+\begin{itemize}
+  \item \code{/etc/ld.so.preload};
+  \item \code{/etc/passwd};
+  \item \code{/etc/shadow}; and
+  \item \code{/usr/bin/sudo}.
+\end{itemize}
+
+Other monitored files are medium severity. The finding resolves only if the fingerprint returns exactly to the baseline value.
+
+\section{Security Sysctl Change}
+
+Any monitored sysctl string that differs from baseline creates a medium finding. Rescue does not classify whether the change strengthens or weakens security; it reports difference rather than policy direction.
+
+\section{Kernel Taint Change}
+
+If both baseline and current taint values are valid and unequal, Rescue creates one medium finding. The message includes both integer values. Interpretation of individual taint bits is left to the investigator.
+
+\section{Persistent Process-View Mismatch}
+
+Every ten seconds after calibration, Rescue compares:
+
+\begin{enumerate}
+  \item the PID set produced by its own \code{/proc} directory scan; and
+  \item the PID set printed by the fixed command \code{/usr/bin/ps -e -o pid=}.
+\end{enumerate}
+
+It calculates PIDs visible only in each view. A mismatch becomes high severity only when a PID remains in the same difference set on two consecutive comparisons. This persistence requirement reduces false positives from process churn and scan timing. The message lists up to eight persistent PIDs for each direction.
+
+\begin{warningbox}
+This is a useful inconsistency heuristic, but the two views are not independent roots of trust. Both normally depend on the same kernel process information. A kernel rootkit that hides consistently from both can evade this test, while a rapidly changing process population can still create noise.
+\end{warningbox}
+
+\section{Filesystem Event Severity}
+
+Live directory events are timeline entries rather than persistent findings:
+
+\begin{itemize}
+  \item ordinary watched-path activity begins at informational severity;
+  \item paths directly under \code{/etc/} become low severity; and
+  \item a current object in a temporary watched path becomes medium severity if \code{stat()} succeeds and any execute bit is set.
+\end{itemize}
+
+For deletion events, the object may no longer exist when \code{stat()} runs, so executable severity escalation usually cannot occur.
+
+\chapter{Integrity Score}
+
+\section{Formula}
+
+Let $H$, $M$, and $L$ be the counts of active high-, medium-, and low-severity findings. Rescue computes:
+
+\[
+S = \max\left(0,\ 100 - 25H - 10M - 3L\right).
+\]
+
+Informational events do not affect the score. The dashboard color is green at 90 or above, yellow from 65 through 89, and red below 65. The HTML report uses comparable classes.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.18\textwidth} >{\centering\arraybackslash}p{0.17\textwidth} X}
+\toprule
+\textbf{Active condition} & \textbf{Point deduction} & \textbf{Examples} \\
+\midrule
+High & 25 & Deleted executable, high-value critical file change, persistent process-view mismatch. \\
+Medium & 10 & New listener or module, suspicious temporary path, sysctl change, traced privileged process. \\
+Low & 3 & New mount and other low-severity persistent conditions. \\
+Info & 0 & Starts, exits, report creation, resolution, and ordinary filesystem activity. \\
+\bottomrule
+\end{tabularx}
+\caption{Integrity score weights}
+\end{table}
+
+\section{Interpretation}
+
+The score is a prioritization aid, not a statistical estimate. It does not account for dependencies between findings. For example, one action may create a new listener, a temporary executable, and a file change, causing three deductions even though they share one cause. Conversely, a highly sophisticated compromise may produce no findings and leave the score at 100.
+
+The linear weighting also allows many low findings to equal a high finding numerically without necessarily representing equivalent risk. A future scoring model should expose evidence confidence, impact, novelty, persistence, and corroboration separately.
+
+\chapter{Terminal Dashboard and Operator Controls}
+
+\section{Layout}
+
+Rescue requires at least an 80-by-24 terminal. The normal dashboard contains:
+
+\begin{enumerate}
+  \item a title line, current time, integrity score, active-finding count, and keyboard reference;
+  \item a calibration progress bar or monitoring-status line;
+  \item a left telemetry panel;
+  \item a right active-findings panel; and
+  \item a bottom real-time event panel or help panel.
+\end{enumerate}
+
+Active findings are sorted first by descending severity and then by newest first-seen time. If the panel cannot show all findings, a summary indicates how many remain. Event rows are displayed newest first.
+
+\section{Keyboard Controls}
+
+\begin{table}[htbp]
+\centering
+\begin{tabularx}{0.88\textwidth}{>{\centering\arraybackslash\ttfamily\bfseries}p{0.13\textwidth} X}
+\toprule
+\textbf{Key} & \textbf{Effect} \\
+\midrule
+R or r & Writes a timestamped HTML report to the configured report directory. \\
+p or P & Freezes or resumes only the visible event list. Monitoring and event collection continue. \\
+c or C & Clears the event history, then immediately adds an informational ``cleared'' event. Findings remain intact. \\
+h or H & Toggles the built-in help text in the lower panel. \\
+q or Q & Leaves the loop, restores the terminal with \code{endwin()}, and prints shutdown information. \\
+\bottomrule
+\end{tabularx}
+\caption{Runtime keyboard controls}
+\end{table}
+
+\section{Pause Semantics}
+
+Pause does not suspend security collection. When pause is enabled, Rescue records the current number of events. The event renderer then limits visibility to that prefix even as new entries continue to append. Resuming resets the limit and shows the latest events. This is an effective way to inspect a busy timeline without creating a monitoring gap.
+
+\section{Signal Handling}
+
+The signal handler for \code{SIGINT} and \code{SIGTERM} only sets an atomic boolean. The main loop observes the flag, exits normally, calls \code{endwin()}, and restores terminal state. Keeping complex logic out of the signal handler avoids unsafe operations in asynchronous context.
+
+\chapter{HTML Reporting}
+
+\section{Report Generation}
+
+Pressing \code{R} or \code{r} constructs a filename of the form:
+
+\begin{center}
+\code{rescue-report-YYYYMMDD-HHMMSS.html}
+\end{center}
+
+The path is joined with the configured report directory. Rescue first adds an event noting the operator request, opens the file, writes a complete standalone HTML document with embedded CSS, closes it, records the last report path, and adds a success event. A write failure becomes a high-severity report event but not an active finding.
+
+\section{Report Contents}
+
+The report contains:
+
+\begin{itemize}
+  \item generation time, hostname, and same-host assurance disclaimer;
+  \item integrity score, active-finding count, monitoring duration, and privilege level;
+  \item system summary and current metrics;
+  \item active findings with severity, category, first-seen time, and message;
+  \item baseline and current inventory counts;
+  \item baseline/current security sysctl values;
+  \item baseline/current critical file fingerprints;
+  \item the full retained event timeline; and
+  \item general incident follow-up advice.
+\end{itemize}
+
+All dynamic strings pass through an HTML escaping function before insertion, preventing path names, messages, hostnames, and similar data from becoming markup or script.
+
+\section{Report Security Considerations}
+
+\begin{itemize}
+  \item Reports can contain usernames, process paths, network endpoints, filesystem paths, system configuration, and file metadata.
+  \item File permissions are determined by the process credentials and current umask; Rescue does not force a restrictive mode.
+  \item Reports are not encrypted, signed, or tamper-evident.
+  \item The write is not atomic and does not use a temporary file plus rename.
+  \item A large event history can produce a large HTML file and temporarily block the monitoring loop during serialization.
+  \item If Rescue runs with \code{sudo} and writes to the current directory, report ownership and location may surprise the operator.
+\end{itemize}
+
+\begin{designbox}
+A future report pipeline should open files with an explicit restrictive mode, write atomically, optionally redact sensitive fields, produce a machine-readable JSON companion, and cryptographically sign both outputs with a protected key or external signing service.
+\end{designbox}
+
+\chapter{Privilege, Trust, and Operational Security}
+
+\section{Root Versus Unprivileged Operation}
+
+Rescue checks only whether the effective UID is zero. Root operation usually improves visibility into protected executable links and files such as \code{/etc/shadow}. Non-root operation is supported and announced with a low-severity visibility event.
+
+An important subtlety is that inaccessible objects often become stable baseline values such as \code{unreadable} or empty executable paths. If access remains equally restricted, no later change is detectable through that field. Therefore, a non-root clean report should be interpreted as ``no anomaly was visible under these permissions,'' not ``no anomaly exists.''
+
+\section{Risk of Running a Monitor as Root}
+
+Rescue's current behavior is read-only except for writing reports and terminal output, but executing any large program as root expands the impact of implementation defects or dependency compromise. The code parses kernel and filesystem strings, invokes \code{/usr/bin/ps} through \code{popen()}, hashes files, and renders untrusted names into a terminal. Source review and controlled builds remain important.
+
+\section{Same-Host Trust Boundary}
+
+All major collectors depend on resources supplied by the host being inspected:
+
+\begin{itemize}
+  \item \code{/proc} contents;
+  \item syscall results such as \code{stat}, \code{readlink}, \code{uname}, and \code{statvfs};
+  \item the dynamic loader and linked libraries;
+  \item the on-disk \code{/usr/bin/ps}; and
+  \item the terminal and filesystem used for reports.
+\end{itemize}
+
+A deep compromise can manipulate any of these. This is why Rescue's output is evidence, not proof.
+
+\section{Recommended Operating Procedure}
+
+\begin{enumerate}
+  \item Review and build Rescue on a known-good system where possible.
+  \item Record the source and binary SHA-256 digests.
+  \item Run from a dedicated terminal, preferably with a specific protected report directory.
+  \item During calibration, avoid package updates, service launches, removable-media changes, development servers, and administrative tasks.
+  \item Leave the monitored host as idle as practical after calibration if the goal is overnight anomaly observation.
+  \item Save reports periodically and copy them promptly to a protected location.
+  \item Treat high findings as prompts for evidence preservation and independent verification.
+  \item For suspected kernel compromise, validate from trusted rescue media or inspect the disk from another host.
+\end{enumerate}
+
+\chapter{Performance and Reliability Characteristics}
+
+\section{Computational Cost}
+
+The dominant recurring costs are process enumeration every second and hashing 13 monitored paths every five seconds. Most files are small, but binaries such as \code{sudo}, \code{ss}, \code{ps}, and \code{ls} are read repeatedly. On ordinary systems this should be modest, but the design scales poorly if the critical path list expands to large files or thousands of objects.
+
+Socket and module parsing are linear in the number of entries. Event rendering is bounded by terminal height, but event storage can reach 50,000 entries. Finding lookup uses an ordered map and is small in normal operation.
+
+\section{Polling Blind Windows}
+
+Any object that appears and disappears between polls can be missed:
+
+\begin{itemize}
+  \item a process lasting less than the one-second process interval;
+  \item a listener lasting less than two seconds;
+  \item a module or mount lasting less than five seconds; or
+  \item a file modified and restored between integrity scans, unless an inotify event covers the exact path and directory level.
+\end{itemize}
+
+Event-driven instrumentation such as eBPF, auditd, fanotify, or Linux Security Module hooks would reduce these windows.
+
+\section{Race Conditions and Snapshot Consistency}
+
+Collectors are independent and execute sequentially. A displayed metric set is not an atomic system snapshot. A process count may correspond to a different instant than socket or module counts. Process records can vanish during traversal. Files can change while being hashed. Reports serialize the latest stored state and event history, not a transactional snapshot.
+
+This is acceptable for a live heuristic monitor, but forensic acquisition would require timestamped collector results, stronger consistency semantics, and preservation of raw evidence.
+
+\section{Failure Handling}
+
+The implementation generally favors continuation:
+
+\begin{itemize}
+  \item unreadable files receive sentinel fingerprints;
+  \item unavailable sysctls receive a sentinel string;
+  \item failed process-field reads produce empty fields;
+  \item unavailable inotify creates a visibility event but does not stop execution;
+  \item an unavailable \code{ps} view creates a low finding; and
+  \item report write failure creates a high event and returns to monitoring.
+\end{itemize}
+
+Some failures remain silent, including individual failed inotify watches, parsing errors, unexpected truncation, and queue overflow. A future health panel should distinguish ``no anomaly'' from ``collector degraded.''
+
+\chapter{False Positives, False Negatives, and Interpretation}
+
+\section{Common Benign Triggers}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.61\textwidth}}
+\caption{Likely benign explanations for Rescue findings}\label{tab:falsepositive}\\
+\toprule
+\textbf{Finding} & \textbf{Possible benign cause} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Finding} & \textbf{Possible benign cause} \\
+\midrule
+\endhead
+New listening socket & Development server, browser helper, local service restart, container, VPN, file-sharing tool, update agent. \\
+Temporary executable path & Installer, compiler test binary, package script, AppImage extraction, test harness, legitimate memory-backed runtime. \\
+Deleted executable & Software updated or removed while its old process remains running. \\
+New kernel module & Hardware hotplug, driver autoload, virtualization feature, filesystem use, security product. \\
+New mount & Removable media, automount, container overlay, network share, package sandbox. \\
+Critical file fingerprint change & Package upgrade, administrator edit, timestamp-only restoration, account maintenance. \\
+Security sysctl change & Hardening tool, distribution service, administrator adjustment, container or boot-time policy transition. \\
+Traced root process & Debugger, profiler, crash handler, observability or security tooling. \\
+Persistent process mismatch & Process churn, permissions, timing, transient \code{ps} behavior, namespace differences. \\
+\bottomrule
+\end{longtable}
+
+\section{Major False-Negative Paths}
+
+\begin{itemize}
+  \item malicious state present during calibration is accepted where baseline comparison is used;
+  \item a payload using a conventional path and ordinary sockets may appear normal;
+  \item removed baseline modules or mounts are not flagged;
+  \item short-lived activity may evade polling;
+  \item recursive directory changes may evade non-recursive inotify watches;
+  \item a process executable path hidden from the monitor produces no path heuristic;
+  \item remote endpoint behavior is not evaluated against the baseline;
+  \item unmonitored persistence files can change without a fingerprint alert; and
+  \item a compromised kernel can fabricate consistent views.
+\end{itemize}
+
+\section{Investigation Philosophy}
+
+No individual heuristic should be treated as a verdict. Stronger confidence comes from corroboration. For example, a new listener plus a process in \code{/dev/shm}, a changed \code{/etc/ld.so.preload}, and a process-view mismatch is more concerning than any one signal alone. Rescue 0.1 displays these findings together but does not yet model relationships among them.
+
+\chapter{Build and Deployment}
+
+\section{Dependencies}
+
+The program requires:
+
+\begin{itemize}
+  \item a C++17 compiler;
+  \item ncurses wide-character development files; and
+  \item OpenSSL development files.
+\end{itemize}
+
+On Ubuntu-family systems, the documented setup is:
+
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,backgroundcolor=\color{CodeBg},frame=single,rulecolor=\color{RescueLine}]
+sudo apt update
+sudo apt install build-essential libncurses-dev libssl-dev pkg-config
+make
+\end{lstlisting}
+
+The Makefile prefers \code{pkg-config} data for \code{ncursesw} and OpenSSL, with fallback link flags. The release build uses optimization and strict warnings. The debug target adds AddressSanitizer and UndefinedBehaviorSanitizer.
+
+\section{Makefile Targets}
+
+\begin{table}[htbp]
+\centering
+\begin{tabularx}{0.9\textwidth}{>{\ttfamily\bfseries}p{0.20\textwidth} X}
+\toprule
+\textbf{Target} & \textbf{Behavior} \\
+\midrule
+all & Builds the \code{rescue} binary. \\
+debug & Cleans and builds with debug symbols and sanitizers. \\
+check & Builds and verifies that \code{./rescue --help} exits successfully. \\
+install & Installs the binary into \code{PREFIX/bin}, defaulting to \code{/usr/local/bin}. \\
+uninstall & Removes the installed binary. \\
+clean & Removes the local build output. \\
+\bottomrule
+\end{tabularx}
+\caption{Makefile targets}
+\end{table}
+
+\section{Example Launches}
+
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,backgroundcolor=\color{CodeBg},frame=single,rulecolor=\color{RescueLine}]
+# Standard visibility
+./rescue
+
+# Enhanced visibility and a deliberate report location
+sudo ./rescue --report-dir /var/log/rescue
+
+# Short calibration for functional testing only
+./rescue --calibration 5 --report-dir "$HOME"
+
+# Slower UI refresh
+./rescue --refresh 500
+\end{lstlisting}
+
+A shortened calibration is useful for software testing but weakens the opportunity to observe normal transient services and should not be considered equivalent to a normal monitoring run.
+
+\chapter{Validation and Test Strategy}
+
+\section{Functional Test Matrix}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.36\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth}}
+\caption{Recommended functional tests}\label{tab:tests}\\
+\toprule
+\textbf{Area} & \textbf{Test action} & \textbf{Expected result} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Area} & \textbf{Test action} & \textbf{Expected result} \\
+\midrule
+\endhead
+Keyboard & Press h, p, R, and q under low and high event activity. & Help toggles, event view freezes without stopping collection, report is written, and terminal exits cleanly. \\
+Calibration & Start a listener during calibration, stop it, then reopen it after calibration. & Listener is accepted because the baseline is a union. \\
+New listener & Open a previously unseen TCP port after calibration. & Medium network finding appears and resolves after closure. \\
+Temporary executable & Copy and run a test binary from \code{/tmp}. & Medium process-path finding appears. \\
+Deleted executable & Run a copied binary, then delete its file while running. & Executable symlink gains ``(deleted)'' and high finding appears. \\
+Tracer & Attach a debugger to a root-owned test process in a controlled environment. & Medium traced-process finding appears and resolves on detach. \\
+Module & Load a harmless test or known module after calibration, where safe. & Medium module finding appears; unloading resolves it. \\
+Mount & Mount a temporary filesystem after calibration. & Low mount finding appears; unmounting resolves it. \\
+File integrity & Modify a disposable copy only after adapting the monitored path list in a test build. & Correct severity and resolution behavior are observed. \\
+Sysctl & Change and restore a safe test sysctl from the monitored list in an isolated VM. & Medium finding appears with old/new values and later resolves. \\
+Process mismatch & Inject a mock secondary process provider in a testable refactor. & High finding requires persistence across two scans. \\
+Event cap & Generate more than 50,000 synthetic events in a unit harness. & Oldest 1,000 entries are pruned when the cap is crossed. \\
+Report escaping & Use paths or host data containing HTML metacharacters in a test harness. & Output contains escaped text, not executable markup. \\
+Terminal size & Resize below 80x24. & Resize warning appears; q remains usable. \\
+\bottomrule
+\end{longtable}
+
+\section{Testing Safety}
+
+Security-tool tests can destabilize a host or look like malicious behavior. Module, tracing, account-file, loader, and sysctl tests should be conducted in disposable virtual machines with snapshots. Production systems should not be modified merely to prove that a detector fires.
+
+\section{Unit-Test Opportunities}
+
+The following pure or nearly pure functions are strong candidates for unit tests:
+
+\begin{itemize}
+  \item whitespace trimming;
+  \item IPv4 and IPv6 decoding;
+  \item endpoint parsing;
+  \item HTML escaping;
+  \item human-readable byte and duration formatting;
+  \item suspicious path classification;
+  \item set-difference summaries;
+  \item score calculation; and
+  \item finding activation/resolution transitions after extracting them from the UI class.
+\end{itemize}
+
+Collector tests should use injectable filesystem roots or fixture data rather than depending directly on the test machine's \code{/proc}.
+
+\chapter{Design Review and Improvement Priorities}
+
+\section{Priority 1: Trusted Persistent Baselines}
+
+The highest-value architectural improvement is a persistent baseline format with explicit approval, versioning, timestamps, host identity, and cryptographic signatures. Rescue should support at least three modes:
+
+\begin{enumerate}
+  \item learn an ephemeral baseline as today;
+  \item load a signed baseline created on a known-good host state; and
+  \item compare an offline mounted filesystem against a trusted baseline.
+\end{enumerate}
+
+Baseline entries should carry provenance and policy. For example, a signed package manifest may be stronger evidence for \code{/usr/bin/sudo} than a hash learned from the running host.
+
+\section{Priority 2: Privilege Separation}
+
+A minimal collector should hold only necessary privileges and transmit structured observations over a local authenticated channel. The UI, report generator, parsers, and most analysis should run unprivileged. Linux capabilities, seccomp, namespaces, and a read-only filesystem view can reduce risk further.
+
+\section{Priority 3: Event-Driven Telemetry}
+
+An eBPF or audit-based collector can observe process execution, privilege transitions, file operations, module activity, and network events with much smaller blind windows. The design should preserve raw timestamps and event identifiers, handle loss explicitly, and expose collector-health counters.
+
+\section{Priority 4: Attribution and Correlation}
+
+Listeners and flows should be attributed to process, executable, UID, namespace, cgroup, and container. A correlation engine could then combine evidence:
+
+\begin{itemize}
+  \item unseen executable path;
+  \item process started from writable temporary storage;
+  \item process gained privilege;
+  \item process opened a listener or external connection;
+  \item related persistence file changed; and
+  \item activity persisted or recurred.
+\end{itemize}
+
+This would produce fewer, richer cases instead of unrelated deductions.
+
+\section{Priority 5: Coverage Expansion}
+
+Important additions include:
+
+\begin{itemize}
+  \item systemd system and user units, timers, generators, and drop-ins;
+  \item cron directories and per-user crontabs;
+  \item shell startup files and desktop autostart entries;
+  \item PAM, NSS, dynamic-loader, and SSH configuration;
+  \item package-manager verification and repository provenance;
+  \item namespaces, containers, cgroups, and capabilities;
+  \item BPF programs and maps;
+  \item kernel command line, lockdown, Secure Boot, IMA, and measured-boot evidence;
+  \item deleted-but-open files, unusual file descriptors, and anonymous executable mappings;
+  \item YARA or content scanning with strict resource bounds; and
+  \item journald and audit log integration with sequence/loss validation.
+\end{itemize}
+
+\section{Priority 6: Report Integrity}
+
+Reports should support JSON and HTML outputs generated from the same structured model. Recommended controls include restrictive permissions, atomic writes, optional encryption, signing, evidence hashes, source/binary version identifiers, monotonic and wall-clock timestamps, and an explicit list of collector failures.
+
+\section{Suggested 0.2 Architecture}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  comp/.style={draw=RescueBlue,fill=RescuePale,rounded corners=2mm,minimum height=12mm,align=center,font=\small,text width=35mm},
+  priv/.style={draw=RescueRed,fill=RescueRed!6,rounded corners=2mm,minimum height=12mm,align=center,font=\small,text width=35mm},
+  store/.style={draw=RescuePurple,fill=RescuePurple!8,cylinder,shape border rotate=90,aspect=0.25,minimum height=15mm,align=center,font=\small,text width=29mm},
+  arrow/.style={-{Latex[length=2.3mm]},thick,draw=RescueMuted}
+]
+  \node[priv] (collector) {Minimal privileged collector\\eBPF, audit, protected reads};
+  \node[comp,right=15mm of collector] (bus) {Authenticated local event protocol\\loss and health counters};
+  \node[comp,right=15mm of bus] (engine) {Unprivileged analysis and correlation engine};
+  \node[store,above right=10mm and 12mm of engine] (base) {Signed baseline and policy};
+  \node[store,below right=10mm and 12mm of engine] (evidence) {Append-only evidence store};
+  \node[comp,right=24mm of engine] (ui) {Terminal UI, HTML/JSON reports, export};
+
+  \draw[arrow] (collector) -- (bus);
+  \draw[arrow] (bus) -- (engine);
+  \draw[arrow] (base) -- (engine);
+  \draw[arrow] (engine) -- (evidence);
+  \draw[arrow] (engine) -- (ui);
+\end{tikzpicture}%
+}
+\caption{Recommended direction for a privilege-separated Rescue 0.2}
+\label{fig:v02}
+\end{figure}
+
+\chapter{Conclusions}
+
+Rescue 0.1 successfully establishes the shape of a useful defensive tool. Its strongest contribution is not a claim to detect every rootkit; it is the combination of a visible learning period, continuous multi-source observations, persistent anomaly state, an operator-friendly dashboard, and a report that turns an unattended session into something reviewable.
+
+The code is compact enough to audit and direct enough to understand. Its explicit limitations are equally important. The baseline is learned from an untrusted live host, most evidence comes from one kernel, polling creates blind windows, coverage is selective, and the current score is an operational shorthand rather than a security proof.
+
+For a version 0.1 brainstorming release, these tradeoffs are appropriate. The program provides a concrete platform on which more advanced techniques can be added without losing the original goal: help the owner notice when the system's observable behavior or integrity departs from what was expected.
+
+\begin{keypoint}
+The correct security promise for Rescue is: ``make suspicious changes harder to overlook, preserve context, and guide verification.'' The incorrect promise would be: ``prove that the host is clean.'' Future development should increase evidence quality while preserving that honesty.
+\end{keypoint}
+
+\appendix
+
+\chapter{Monitored Objects Reference}
+
+\section{Critical Files}
+
+\begin{longtable}{>{\ttfamily\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.56\textwidth}}
+\toprule
+\textbf{Path} & \textbf{Security relevance} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Path} & \textbf{Security relevance} \\
+\midrule
+\endhead
+/etc/passwd & Account identities and shells; assigned high severity on change. \\
+/etc/group & Group membership and authorization context. \\
+/etc/shadow & Password hashes and aging data; protected and assigned high severity. \\
+/etc/sudoers & Administrative authorization policy. \\
+/etc/ld.so.preload & Process-wide dynamic loader injection point; assigned high severity. \\
+/etc/ssh/sshd\_config & Remote-access server policy. \\
+/etc/crontab & System scheduled commands. \\
+/etc/profile & Global login-shell initialization. \\
+/etc/bash.bashrc & Global interactive Bash initialization on relevant systems. \\
+/usr/bin/sudo & Privilege escalation utility; assigned high severity. \\
+/usr/bin/ss & Network inspection utility. \\
+/usr/bin/ps & Process inspection utility and secondary process-view dependency. \\
+/usr/bin/ls & Common filesystem inspection utility. \\
+\bottomrule
+\end{longtable}
+
+\section{inotify Roots and Masks}
+
+The watched roots are \code{/etc}, \code{/usr/local/bin}, \code{/usr/local/sbin}, \code{/tmp}, \code{/var/tmp}, and \code{/dev/shm}. The mask contains \code{IN_CREATE}, \code{IN_DELETE}, \code{IN_MOVED_FROM}, \code{IN_MOVED_TO}, \code{IN_CLOSE_WRITE}, and \code{IN_ATTRIB}.
+
+\section{Finding Key Prefixes}
+
+\begin{table}[htbp]
+\centering
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{0.24\textwidth} X}
+\toprule
+\textbf{Prefix / key} & \textbf{Meaning} \\
+\midrule
+proc-path:PID & Suspicious executable path for a particular PID. \\
+traced:PID & Privileged or PID 1 process is being traced. \\
+listener:ENDPOINT & Listener absent from calibration baseline. \\
+module:NAME & Module absent from calibration baseline. \\
+mount:DESCRIPTION & Mount absent from calibration baseline. \\
+file:PATH & Monitored file fingerprint differs from baseline. \\
+sysctl:NAME & Monitored sysctl differs from baseline. \\
+kernel-taint & Kernel taint integer differs from baseline. \\
+proc-view & Persistent disagreement between \code{/proc} and \code{ps}. \\
+\bottomrule
+\end{tabularx}
+\caption{Stable finding keys used for activation and resolution}
+\end{table}
+
+\chapter{Function Map}
+
+\begin{longtable}{>{\ttfamily\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.61\textwidth}}
+\toprule
+\textbf{Function / component} & \textbf{Responsibility} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Function / component} & \textbf{Responsibility} \\
+\midrule
+\endhead
+sha256File & Streams a regular file into OpenSSL EVP SHA-256. \\
+fileFingerprint & Combines metadata and content hash or symlink target. \\
+scanModules & Reads module names from \code{/proc/modules}. \\
+scanMounts & Reads mount descriptions from \code{/proc/self/mounts}. \\
+scanProcesses & Enumerates visible PIDs and basic process attributes. \\
+psPidSet & Runs fixed \code{/usr/bin/ps} command for a secondary PID view. \\
+decodeIpv4 / decodeIpv6 & Converts kernel hexadecimal address formats to printable addresses. \\
+scanSockets & Aggregates TCP/UDP IPv4/IPv6 socket tables. \\
+scanSysctls & Reads the fixed set of security-related controls. \\
+scanCriticalFiles & Fingerprints the fixed set of critical paths. \\
+readMetrics & Produces current dashboard telemetry and rates. \\
+InotifyWatcher & Owns watches and drains filesystem changes. \\
+RescueApp::run & Coordinates lifecycle, scanning, drawing, and keyboard input. \\
+addEvent & Appends timeline entries and applies retention pruning. \\
+setFinding & Implements finding activation, update, and resolution. \\
+performScans & Dispatches collectors according to elapsed intervals. \\
+scanProcessState & Emits process lifecycle events and process heuristics. \\
+scanSocketState & Detects new listeners and endpoint bursts. \\
+scanIntegrityState & Compares modules, mounts, files, sysctls, and taint. \\
+scanProcessViewMismatch & Requires persistent cross-view PID disagreement. \\
+pollFilesystemEvents & Converts inotify records to severity-tagged events. \\
+finishCalibration & Locks final baseline state and activates comparisons. \\
+integrityScore & Applies the 25/10/3 point deductions. \\
+draw / drawEvents / drawHelp & Renders terminal dashboard and lower panel. \\
+saveReport & Serializes current state and timeline to standalone HTML. \\
+parseOptions & Validates command-line configuration and report directory. \\
+\bottomrule
+\end{longtable}
+
+\chapter{Operator Quick Reference}
+
+\begin{tcolorbox}[colback=RescueNavy,colframe=RescueCyan,coltext=white,arc=2mm,title={Typical session},fonttitle=\bfseries]
+\begin{verbatim}
+sudo ./rescue --report-dir /var/log/rescue
+
+1. Leave the system undisturbed during calibration.
+2. Observe the status change to MONITORING ACTIVE.
+3. Use h for help and p to freeze/resume only the event view.
+4. Press R or r to save an HTML report.
+5. Press q to quit cleanly.
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Interpretation rule:} investigate evidence in context. A high finding deserves prompt verification, but a 100/100 score is not proof of absence.
+
+\chapter{Source Identification}
+
+This study was prepared from the following supplied artifacts:
+
+\begin{description}[style=nextline,leftmargin=0pt,labelindent=0pt]
+  \item[\code{rescue.cpp} -- 1,452 lines] SHA-256: \texttt{\small\seqsplit{6aaa0ab157968409288303d4654d1032955548a6c7dee4e422d10350551fc4e9}}
+  \item[\code{Makefile}] SHA-256: \texttt{\small\seqsplit{d4e30bc5f71bc67880a64628e875176f5a6bd67c986d113107cc5fb8d62469fc}}
+  \item[\code{README.md}] SHA-256: \texttt{\small\seqsplit{1d8c80f2accb563f3c7abf64c82a65af25daffe80da88e348a903331b5b944b6}}
+\end{description}
+
+The source version includes the keyboard input correction using ncurses \code{timeout(options_.refreshMs)} and accepts both lowercase and uppercase forms of the runtime commands.
+
+\end{document}
