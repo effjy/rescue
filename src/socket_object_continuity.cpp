@@ -142,9 +142,11 @@ bool runDiagQuery(int fd, std::uint32_t sequence, const QuerySpec& spec,
             return false;
         }
 
+        // NLMSG_NEXT subtracts the aligned size, which may exceed the final
+        // unpadded length. Keep that remainder signed until it is checked.
         int remaining = static_cast<int>(received);
         for (nlmsghdr* header = reinterpret_cast<nlmsghdr*>(buffer.data());
-             NLMSG_OK(header, remaining);
+             remaining > 0 && NLMSG_OK(header, static_cast<unsigned int>(remaining));
              header = NLMSG_NEXT(header, remaining)) {
             if (header->nlmsg_seq != sequence) continue;
             if (header->nlmsg_type == NLMSG_DONE) {

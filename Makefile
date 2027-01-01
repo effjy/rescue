@@ -554,11 +554,16 @@ test: $(TEST_TARGETS)
 	./$(BASELINE_CAPTURE_TEST)
 	./$(FILE_FINGERPRINT_TEST)
 
+# A watch owns its runtime directory. Give each terminal test a private,
+# short path so parallel jobs cannot see one another or a user's live watch.
+WATCH_TEST_ENV = set -eu; runtime=$$(mktemp -d /tmp/rescue-ci.XXXXXXXX); \
+    trap 'rm -rf "$$runtime"' EXIT; export XDG_RUNTIME_DIR="$$runtime";
+
 integration-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_terminal.py ./$(TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_terminal.py ./$(TARGET)
 
 evidence-rotation-test: $(TARGET)
-	python3 tests/integration_evidence_rotation.py ./$(TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_evidence_rotation.py ./$(TARGET)
 
 baseline-review-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
 	python3 tests/integration_baseline_review.py ./$(TARGET)
@@ -567,7 +572,7 @@ baseline-collector-lease-test: $(TARGET) $(COLLECTOR_TARGET)
 	python3 tests/integration_baseline_collector_lease.py ./$(TARGET)
 
 collector-integration-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_collector.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_collector.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 collector-lifecycle-test: $(COLLECTOR_TARGET)
 	python3 tests/integration_collector_lifecycle.py ./$(COLLECTOR_TARGET)
@@ -579,52 +584,52 @@ collector-availability-test: $(COLLECTOR_TARGET)
 	python3 tests/integration_collector_availability.py ./$(COLLECTOR_TARGET)
 
 doctor-test: $(TARGET) $(COLLECTOR_TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_doctor.py ./$(TARGET) ./$(COLLECTOR_TARGET) ./$(BASELINE_FIXTURE_HELPER)
+	$(WATCH_TEST_ENV) python3 tests/integration_doctor.py ./$(TARGET) ./$(COLLECTOR_TARGET) ./$(BASELINE_FIXTURE_HELPER)
 
 collector-restart-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_collector_restart.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_collector_restart.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 watch-resume-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_watch_resume.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_watch_resume.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 memory-map-integration-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_memory_maps.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_memory_maps.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 persistence-coherence-integration-test: $(PERSISTENCE_COHERENCE_LIVE_TEST)
 	./$(PERSISTENCE_COHERENCE_LIVE_TEST)
 
 investigation-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_investigation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_investigation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 coverage-integration-test: $(TARGET) $(COVERAGE_TEST)
 	python3 tests/integration_coverage.py ./$(TARGET) ./$(COVERAGE_TEST)
 
 coverage-challenge-integration-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_coverage_challenge.py ./$(TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_coverage_challenge.py ./$(TARGET)
 
 coverage-calibration-integration-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_coverage_calibration.py ./$(TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_coverage_calibration.py ./$(TARGET)
 
 proof-capsule-integration-test: $(TARGET) $(COVERAGE_TEST)
 	python3 tests/integration_proof_capsule.py ./$(TARGET) ./$(COVERAGE_TEST)
 
 trust-posture-integration-test: $(TARGET) $(TRUST_POSTURE_TEST)
-	python3 tests/integration_trust_posture.py ./$(TARGET) ./$(TRUST_POSTURE_TEST)
+	$(WATCH_TEST_ENV) python3 tests/integration_trust_posture.py ./$(TARGET) ./$(TRUST_POSTURE_TEST)
 
 bounded-negative-claim-integration-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_bounded_negative_claim.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_bounded_negative_claim.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 effect-obligation-integration-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_effect_obligation_ledger.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_effect_obligation_ledger.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 unexpected-listener-integration-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_unexpected_listener_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_unexpected_listener_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 unexpected-kernel-module-integration-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_unexpected_kernel_module_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_unexpected_kernel_module_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 critical-file-integrity-integration-test: $(TARGET) $(BASELINE_FIXTURE_HELPER)
-	python3 tests/integration_critical_file_integrity_obligation.py ./$(TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_critical_file_integrity_obligation.py ./$(TARGET)
 
 coverage-challenge-fortify-check:
 	@mkdir -p $(BUILD_DIR)/fortify-check
@@ -636,7 +641,7 @@ evidence-index-large-test: $(EVIDENCE_INDEX_LARGE_TEST)
 	./$(EVIDENCE_INDEX_LARGE_TEST)
 
 soak-test: $(TARGET) $(COLLECTOR_TARGET)
-	python3 tests/integration_soak.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) python3 tests/integration_soak.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 audit:
 	python3 tests/audit_privileged_boundary.py
@@ -673,25 +678,25 @@ sanitize:
 	$(MAKE) clean
 	$(MAKE) -j4 CXXFLAGS='-std=c++17 -O1 -g3 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -D_XOPEN_SOURCE_EXTENDED -MMD -MP -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' all $(TEST_TARGETS)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' $(MAKE) CXXFLAGS='-std=c++17 -O1 -g3 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -D_XOPEN_SOURCE_EXTENDED -MMD -MP -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' test
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_terminal.py ./$(TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_evidence_rotation.py ./$(TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_terminal.py ./$(TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_evidence_rotation.py ./$(TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_baseline_review.py ./$(TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector_lifecycle.py ./$(COLLECTOR_TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_fragmented_collector.py ./$(COLLECTOR_TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector_availability.py ./$(COLLECTOR_TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_doctor.py ./$(TARGET) ./$(COLLECTOR_TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector_restart.py ./$(TARGET) ./$(COLLECTOR_TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_watch_resume.py ./$(TARGET) ./$(COLLECTOR_TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_memory_maps.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_doctor.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_collector_restart.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_watch_resume.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_memory_maps.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' ./$(PERSISTENCE_COHERENCE_LIVE_TEST)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_investigation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_investigation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_coverage.py ./$(TARGET) ./$(COVERAGE_TEST)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_coverage_challenge.py ./$(TARGET)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_coverage_calibration.py ./$(TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_coverage_challenge.py ./$(TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_coverage_calibration.py ./$(TARGET)
 	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_proof_capsule.py ./$(TARGET) ./$(COVERAGE_TEST)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_trust_posture.py ./$(TARGET) ./$(TRUST_POSTURE_TEST)
-	ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_unexpected_listener_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_trust_posture.py ./$(TARGET) ./$(TRUST_POSTURE_TEST)
+	$(WATCH_TEST_ENV) ASAN_OPTIONS='detect_leaks=1:halt_on_error=1' UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1' python3 tests/integration_unexpected_listener_obligation.py ./$(TARGET) ./$(COLLECTOR_TARGET)
 
 documentation-consistency-test:
 	python3 tests/check_documentation_consistency.py

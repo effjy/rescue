@@ -7,6 +7,9 @@
 #endif
 
 #if RESCUE_HAVE_PIPEWIRE
+// Some PipeWire releases expose callbacks through GNU statement expressions.
+// Mark only those macro invocations with __extension__ so Clang keeps the
+// normal pedantic checks for the rest of this translation unit.
 #include <pipewire/pipewire.h>
 #include <pipewire/client.h>
 #include <pipewire/link.h>
@@ -328,7 +331,7 @@ void registryGlobal(void* data, std::uint32_t id, std::uint32_t permissions,
         if (binding.proxy == nullptr) {
             markCoverageFailure(*observer, "client", id, "bind", -1);
         } else {
-            const int listenerResult = pw_client_add_listener(
+            const int listenerResult = __extension__ pw_client_add_listener(
                 binding.proxy, &binding.listener, &kClientEvents, &binding);
             if (listenerResult < 0) {
                 markCoverageFailure(*observer, "client", id, "listener-registration", listenerResult);
@@ -358,7 +361,7 @@ void registryGlobal(void* data, std::uint32_t id, std::uint32_t permissions,
         if (binding.proxy == nullptr) {
             markCoverageFailure(*observer, "node", id, "bind", -1);
         } else {
-            const int listenerResult = pw_node_add_listener(
+            const int listenerResult = __extension__ pw_node_add_listener(
                 binding.proxy, &binding.listener, &kNodeEvents, &binding);
             if (listenerResult < 0) {
                 markCoverageFailure(*observer, "node", id, "listener-registration", listenerResult);
@@ -389,7 +392,7 @@ void registryGlobal(void* data, std::uint32_t id, std::uint32_t permissions,
         if (binding.proxy == nullptr) {
             markCoverageFailure(*observer, "link", id, "bind", -1);
         } else {
-            const int listenerResult = pw_link_add_listener(
+            const int listenerResult = __extension__ pw_link_add_listener(
                 binding.proxy, &binding.listener, &kLinkEvents, &binding);
             if (listenerResult < 0) {
                 markCoverageFailure(*observer, "link", id, "listener-registration", listenerResult);
@@ -461,7 +464,7 @@ PipeWireGraphSnapshot observePipeWireGraph(const PipeWireGraphLimits& limits) {
         return observer.snapshot;
     }
     observer.snapshot.backendAvailable = true;
-    const int coreListenerResult = pw_core_add_listener(
+    const int coreListenerResult = __extension__ pw_core_add_listener(
         observer.core, &observer.coreListener, &kCoreEvents, &observer);
     if (coreListenerResult < 0) {
         markCoverageFailure(observer, "core", PW_ID_CORE, "listener-registration", coreListenerResult);
@@ -474,7 +477,7 @@ PipeWireGraphSnapshot observePipeWireGraph(const PipeWireGraphLimits& limits) {
         cleanup(observer);
         return observer.snapshot;
     }
-    const int registryListenerResult = pw_registry_add_listener(
+    const int registryListenerResult = __extension__ pw_registry_add_listener(
         observer.registry, &observer.registryListener, &kRegistryEvents, &observer);
     if (registryListenerResult < 0) {
         markCoverageFailure(observer, "registry", 0U, "listener-registration",
@@ -487,7 +490,7 @@ PipeWireGraphSnapshot observePipeWireGraph(const PipeWireGraphLimits& limits) {
     auto waitForSync = [&observer, &deadline]() {
         while (!observer.syncDone && !observer.fatalError &&
                std::chrono::steady_clock::now() < deadline) {
-            const int result = pw_loop_iterate(pw_main_loop_get_loop(observer.loop), 25);
+            const int result = __extension__ pw_loop_iterate(pw_main_loop_get_loop(observer.loop), 25);
             if (result < 0 && result != -EINTR) {
                 appendBackendReason(observer.snapshot, "PipeWire loop iteration failed");
                 observer.fatalError = true;
@@ -501,12 +504,12 @@ PipeWireGraphSnapshot observePipeWireGraph(const PipeWireGraphLimits& limits) {
     // issued from global callbacks can themselves generate node/link info events, so a
     // second roundtrip is required before the snapshot is treated as complete.
     observer.syncDone = false;
-    observer.syncSequence = pw_core_sync(observer.core, PW_ID_CORE, 0);
+    observer.syncSequence = __extension__ pw_core_sync(observer.core, PW_ID_CORE, 0);
     const bool registrySynced = observer.syncSequence >= 0 && waitForSync();
     bool bindingsSynced = false;
     if (registrySynced && std::chrono::steady_clock::now() < deadline) {
         observer.syncDone = false;
-        observer.syncSequence = pw_core_sync(observer.core, PW_ID_CORE, observer.syncSequence);
+        observer.syncSequence = __extension__ pw_core_sync(observer.core, PW_ID_CORE, observer.syncSequence);
         bindingsSynced = observer.syncSequence >= 0 && waitForSync();
     }
     const bool synchronizationComplete = registrySynced && bindingsSynced && !observer.fatalError;

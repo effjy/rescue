@@ -1,5 +1,11 @@
 # Changelog
 
+**On main since [v0.7.18](https://github.com/effjy/rescue/releases/tag/v0.7.18)**
+
+- Keep the Netlink byte count signed until checking its range and mark the GNU expressions in the PipeWire API at the call sites for Clang.
+- Check symlink replacement errors in the file tests. Use the runner's actual group for temporary sockets and isolate terminal tests in separate runtime directories.
+- Add a first watch guide and checkout checksums. The published 0.7.18 tarball and its original manifest remain unchanged.
+
 ## 0.7.18 — Configuration Upgrade Consistency v1
 
 - Makes `rescue.conf.example` the single authoritative default-config source and embeds its exact bytes into `rescue --dump-default-config`; removes stale hard-coded 0.4.x config labels.

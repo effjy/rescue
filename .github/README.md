@@ -81,6 +81,10 @@ The built-in defaults now come directly from [rescue.conf.example](../rescue.con
 Upgrades preserve your active configuration and refresh a separate file for
 comparison. Doctor and Monitor use the same complete default signing profile.
 
+The [original source package](https://github.com/effjy/rescue/releases/download/v0.7.18/rescue-0.7.18.tar.gz)
+preserves the released files. The build instructions above use `main`, which also
+includes [compiler and test compatibility updates](../CHANGELOG.md).
+
 [Release notes](../README.md) · [Changelog](../CHANGELOG.md) · [Build and test](../BUILDING.md) · [Assessment states](../docs/0.7.12-assessment-validity.md) · [Contributing](../CONTRIBUTING.md)
 
 [![Build and tests](https://github.com/effjy/rescue/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/effjy/rescue/actions/workflows/ci.yml)
