@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import grp
 import os
 from pathlib import Path
 import select
@@ -111,7 +112,7 @@ def main() -> int:
                     "--socket",
                     str(socket_path),
                     "--socket-group",
-                    "root",
+                    grp.getgrgid(os.getegid()).gr_name,
                     "--no-process-events",
                     "--no-network-events",
                     "--idle-exit-ms",

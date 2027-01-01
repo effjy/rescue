@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import grp
 import os
 from pathlib import Path
 import socket
@@ -74,7 +75,7 @@ def collector_args(binary: str, socket_path: str) -> list[str]:
         "--socket",
         socket_path,
         "--socket-group",
-        "root",
+        grp.getgrgid(os.getegid()).gr_name,
         "--no-process-events",
         "--no-network-events",
         "--idle-exit-ms",

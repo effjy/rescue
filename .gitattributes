@@ -1,0 +1,3 @@
+# Keep source-distribution checksums stable across checkouts.
+* text=auto eol=lf
+*.pdf binary

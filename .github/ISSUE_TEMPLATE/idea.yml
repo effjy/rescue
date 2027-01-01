@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest an improvement to observation, evidence or the operator workflow.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: use
+    attributes:
+      label: What question are you trying to answer?
+      description: Use an example without real host data or identifiable details.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would help you answer it?
+      description: Describe what you would like to see and what should happen when data is missing.
+    validations:
+      required: true

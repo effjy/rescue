@@ -1,0 +1,36 @@
+# Build outputs
+/build/
+/rescue
+/rescue-collector
+*.o
+*.d
+__pycache__/
+*.py[cod]
+.cache/
+compile_commands.json
+
+# Local settings, signing material and machine-specific records
+RESTORE.md
+RESTORE-*.md
+/rescue.conf
+*.pem
+*.key
+*.baseline
+*.baseline.*
+rescue-session-*/
+rescue-report-*
+rescue-evidence-*
+rescue-watch-*
+*.evidence.jsonl*
+*.evidence-index.json*
+/reports/
+/evidence/
+/sessions/
+*.log
+*.core
+/core
+/core.*
+
+# Local source bundles
+/rescue-*.tar.gz*
+/rescue-*.zip*

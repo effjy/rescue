@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96" fill="none" role="img" aria-labelledby="title">
+  <title id="title">RESCUE — a pulse inside a life ring</title>
+  <defs>
+    <linearGradient id="ring" x1="18" y1="8" x2="74" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#39ead0"/>
+      <stop offset=".55" stop-color="#00b6b3"/>
+      <stop offset="1" stop-color="#007999"/>
+    </linearGradient>
+    <linearGradient id="dial" x1="48" y1="19" x2="48" y2="77" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#113548"/>
+      <stop offset="1" stop-color="#071829"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="46" fill="#082c3b"/>
+  <circle cx="48" cy="48" r="44" fill="url(#ring)"/>
+  <g stroke="#ecfffb" stroke-width="16" stroke-dasharray="18.84956 37.69911" transform="rotate(30 48 48)">
+    <circle cx="48" cy="48" r="36"/>
+  </g>
+  <circle cx="48" cy="48" r="29.5" fill="url(#dial)" stroke="#082c3b" stroke-width="2"/>
+  <path d="M25 50h10l5-10 7 22 7-31 6 19h11" stroke="#52f1d6" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -34,3 +34,19 @@ Rescue is privileged defensive software. Changes must preserve least privilege, 
 ## Security reports
 
 Do not publish exploitable details before coordination. Include the affected release, build options, reproduction, privilege requirements, and whether evidence integrity is affected. See `SECURITY.md`.
+
+## Refresh the checkout checksums
+
+The repository manifest covers tracked files except the manifest itself.
+Review and stage your intended changes first. From the repository root,
+with no unstaged changes to tracked files, run the following commands on Linux.
+
+```bash
+git diff --exit-code
+git ls-files -z -- ':!SHA256SUMS' | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+sha256sum --quiet -c SHA256SUMS
+git add SHA256SUMS
+```
+
+The original 0.7.18 release archive carries its own manifest. Keep those
+published bytes intact when preparing changes to this checkout.
