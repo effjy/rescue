@@ -2,16 +2,22 @@ name: rescue-ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   gcc-native-pipewire:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify source checksums
+        run: sha256sum --quiet -c SHA256SUMS
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential clang libncurses-dev libssl-dev zlib1g-dev pkg-config python3 libpipewire-0.3-dev
       - name: Require native PipeWire profile
@@ -22,23 +28,27 @@ jobs:
         run: sudo make tmpfiles-runtime-test
 
   clang-native-pipewire:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang libncurses-dev libssl-dev zlib1g-dev pkg-config python3 libpipewire-0.3-dev
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang libncurses-dev libssl-dev zlib1g-dev pkg-config python3 libpipewire-0.3-dev
       - name: Require native PipeWire profile
         run: make PIPEWIRE_AVAILABLE=1 pipewire-native-contract
       - name: Clang strict build and tests
-        run: make clean && make CXX=clang++ PIPEWIRE_AVAILABLE=1 check
+        run: make clean && make -j4 CXX=clang++ PIPEWIRE_AVAILABLE=1 check
 
   gcc-pipewire-fallback:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential libncurses-dev libssl-dev zlib1g-dev pkg-config python3
       - name: Require fallback PipeWire profile
         run: make PIPEWIRE_AVAILABLE=0 pipewire-fallback-contract
       - name: Fallback strict build and tests
-        run: make clean && make PIPEWIRE_AVAILABLE=0 check
+        run: make clean && make -j4 PIPEWIRE_AVAILABLE=0 check

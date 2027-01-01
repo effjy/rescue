@@ -104,12 +104,19 @@ void testSymlinkReplacementNeverMixesMetadataAndTarget() {
             "initial symlink race fixture created");
 
     std::atomic<bool> stop{false};
+    int replacementError = 0;  // Read by the test only after join().
     std::thread mutator([&]() {
         bool longNext = true;
         while (!stop.load(std::memory_order_relaxed)) {
-            (void)::unlink(link.c_str());
+            if (::unlink(link.c_str()) != 0) {
+                replacementError = errno;
+                break;
+            }
             const std::string& target = longNext ? longTarget : shortTarget;
-            (void)::symlink(target.c_str(), link.c_str());
+            if (::symlink(target.c_str(), link.c_str()) != 0) {
+                replacementError = errno;
+                break;
+            }
             longNext = !longNext;
             std::this_thread::yield();
         }
@@ -145,6 +152,8 @@ void testSymlinkReplacementNeverMixesMetadataAndTarget() {
     stop.store(true, std::memory_order_relaxed);
     mutator.join();
 
+    require(replacementError == 0, std::string("symlink replacement failed: ") +
+            std::strerror(replacementError));
     require(stable > 0U, "symlink race test observed at least one stable descriptor-bound fingerprint");
     require(unstable > 0U, "symlink replacement races are surfaced as unstable when detected");
     require(rescue::fileFingerprintUnstable("mode=777;uid=1;gid=1;size=1;mtime=1;target=unstable"),
