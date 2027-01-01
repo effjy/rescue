@@ -4,7 +4,7 @@
 <h1 align="center">RESCUE</h1>
 <p align="center"><strong>A live Linux integrity monitor for the terminal</strong></p>
 <p align="center">
-  <a href="https://github.com/effjy/rescue/releases/tag/v0.7.18">0.7.18</a> &nbsp;·&nbsp;
+  <a href="https://github.com/effjy/rescue/releases/tag/v0.7.18-r1">0.7.18-r1</a> &nbsp;·&nbsp;
   C++17 &nbsp;·&nbsp; ncurses &nbsp;·&nbsp; systemd &nbsp;·&nbsp;
   <a href="../LICENSE">MIT</a>
 </p>
@@ -41,12 +41,14 @@ stopping processes, quarantining files and blocking traffic to you.
 
 ## Build and inspect
 
-On Ubuntu 24.04, install the build dependencies and compile as your normal user.
+**[Download 0.7.18-r1 (.tar.gz)](https://github.com/effjy/rescue/releases/download/v0.7.18-r1/rescue-0.7.18-main-f6ad08d.tar.gz)** · [SHA-256 checksum](https://github.com/effjy/rescue/releases/download/v0.7.18-r1/rescue-0.7.18-main-f6ad08d.tar.gz.sha256)
+
+To build the same release with Git on Ubuntu 24.04, run these commands as your normal user.
 
 ```bash
 sudo apt update
 sudo apt install git build-essential pkg-config python3 libssl-dev zlib1g-dev libncurses-dev libpipewire-0.3-dev
-git clone https://github.com/effjy/rescue.git
+git clone --branch v0.7.18-r1 --depth 1 https://github.com/effjy/rescue.git
 cd rescue
 sha256sum --quiet -c SHA256SUMS
 make -j4
@@ -75,17 +77,17 @@ is `INADMISSIBLE`. A gap in required coverage can leave it `DEGRADED` even
 when the score looks reassuring. `VALIDATED` means the required checks passed.
 No score or state can certify a clean host.
 
-## Inside 0.7.18
+## Inside 0.7.18-r1
+
+Revision `r1` fixes Clang builds of the Linux Netlink and PipeWire code and
+makes the watch and evidence tests more reliable. RESCUE still reports
+`0.7.18` because `r1` identifies the source package revision.
 
 The built-in defaults now come directly from [rescue.conf.example](../rescue.conf.example).
 Upgrades preserve your active configuration and refresh a separate file for
 comparison. Doctor and Monitor use the same complete default signing profile.
 
-The [original source package](https://github.com/effjy/rescue/releases/download/v0.7.18/rescue-0.7.18.tar.gz)
-preserves the released files. The build instructions above use `main`, which also
-includes [compiler and test compatibility updates](../CHANGELOG.md).
-
-[Release notes](../README.md) · [Changelog](../CHANGELOG.md) · [Build and test](../BUILDING.md) · [Assessment states](../docs/0.7.12-assessment-validity.md) · [Contributing](../CONTRIBUTING.md)
+[Release notes](https://github.com/effjy/rescue/releases/tag/v0.7.18-r1) · [Changelog](../CHANGELOG.md) · [Build and test](../BUILDING.md) · [Assessment states](../docs/0.7.12-assessment-validity.md) · [Contributing](../CONTRIBUTING.md)
 
 [![Build and tests](https://github.com/effjy/rescue/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/effjy/rescue/actions/workflows/ci.yml)
 

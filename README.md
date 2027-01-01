@@ -1,5 +1,9 @@
 # Rescue 0.7.18
 
+**[Latest release · 0.7.18-r1](https://github.com/effjy/rescue/releases/tag/v0.7.18-r1)** · [Source archive (.tar.gz)](https://github.com/effjy/rescue/releases/download/v0.7.18-r1/rescue-0.7.18-main-f6ad08d.tar.gz) · [SHA-256 checksum](https://github.com/effjy/rescue/releases/download/v0.7.18-r1/rescue-0.7.18-main-f6ad08d.tar.gz.sha256)
+
+The `r1` source package includes build and test fixes. The application still reports `0.7.18`.
+
 ## Configuration Upgrade Consistency v1
 
 Rescue 0.7.18 is a narrow configuration-upgrade consistency slice built from exact owner-approved/canonical Rescue 0.7.17. `rescue.conf.example` is now the single authoritative source for the built-in defaults printed by `rescue --dump-default-config`, eliminating the stale independent 0.4.x labels and hand-maintained duplicate default text. Existing administrator configuration remains preserved during upgrades, while the current package defaults are always installed beside it as `/etc/rescue/rescue.conf.defaults` for explicit review/diff.
