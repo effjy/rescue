@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import glob
+import json
 import os
 import pty
 import select
@@ -61,6 +62,21 @@ def run(binary: str, private_key: str, evidence_dir: str, report_dir: str) -> st
     return output.decode(errors="replace")
 
 
+def ordered_segments(directory: str) -> list[str]:
+    # The timestamp has one-second precision and is followed by a random UUID.
+    # A filename sort can invert two checkpoints published in the same second.
+    by_index: dict[int, str] = {}
+    for path in glob.glob(os.path.join(directory, "rescue-evidence-*.jsonl")):
+        with open(path, encoding="utf-8") as stream:
+            index = json.loads(stream.readline()).get("segment_index")
+        if type(index) is not int or index < 0 or index in by_index:
+            raise RuntimeError(f"invalid or duplicate evidence segment index: {index!r}")
+        by_index[index] = path
+    if sorted(by_index) != list(range(len(by_index))):
+        raise RuntimeError("rotated segments must be contiguous starting at zero")
+    return [by_index[i] for i in range(len(by_index))]
+
+
 def main() -> int:
     binary = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "./rescue")
     try:
@@ -73,7 +89,7 @@ def main() -> int:
                             "--private", private_key, "--public", public_key],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             run(binary, private_key, evidence_dir, root)
-            segments = sorted(glob.glob(os.path.join(evidence_dir, "rescue-evidence-*.jsonl")))
+            segments = ordered_segments(evidence_dir)
             if len(segments) < 2:
                 raise RuntimeError(f"expected at least two rotated evidence segments, found {len(segments)}")
             verified = subprocess.run([binary, "evidence", "verify-chain", *segments,
@@ -84,7 +100,7 @@ def main() -> int:
                                      "--key", public_key], text=True, capture_output=True)
             if broken.returncode == 0:
                 raise RuntimeError("reordered evidence segments unexpectedly verified")
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         print(f"Rescue evidence-rotation integration failed: {error}", file=sys.stderr)
         return 1
     print("Periodic evidence rotation and chain verification passed.")

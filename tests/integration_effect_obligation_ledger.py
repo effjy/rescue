@@ -95,6 +95,8 @@ def main() -> int:
         client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         client.connect(listener.getsockname())
         accepted, _ = listener.accept()
+        fixture_inodes = {str(os.fstat(sock.fileno()).st_ino)
+                          for sock in (listener, client, accepted)}
 
         with tempfile.TemporaryDirectory(prefix="rescue-effect-obligation-") as root:
             socket_path = os.path.join(root, "collector.sock")
@@ -159,6 +161,15 @@ def main() -> int:
                 if attributes.get("automatic_enforcement") != "none":
                     raise RuntimeError("observer ledger unexpectedly claims enforcement")
                 if attributes.get("domain") not in {"network-socket", "network-listener"}:
+                    continue
+                # Only the live socket/owner relation for our loopback fixture
+                # has this invariant. Unexpected listeners and retired records
+                # have separate obligations even if their owner is known.
+                if attributes.get("effect_class") != "socket-object-and-owner-identity" or \
+                        attributes.get("current") != "true":
+                    continue
+                key = attributes.get("effect_key", "").split("|", 3)
+                if len(key) != 4 or key[1] not in fixture_inodes:
                     continue
                 network_seen = True
                 ownership_state = attributes.get("facet_socket-ownership_state")

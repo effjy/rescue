@@ -4,6 +4,7 @@
 
 - Keep the Netlink byte count signed until checking its range and mark the GNU expressions in the PipeWire API at the call sites for Clang.
 - Check symlink replacement errors in the file tests. Use the runner's actual group for temporary sockets and isolate terminal tests in separate runtime directories.
+- Order test evidence by segment number, check the loopback fixture’s own sockets, and allow space for per-process records before the aggregate checkpoint.
 - Add a first watch guide and checkout checksums. The published 0.7.18 tarball and its original manifest remain unchanged.
 
 ## 0.7.18 — Configuration Upgrade Consistency v1

@@ -314,9 +314,12 @@ def main() -> int:
                  "--source", "memory-provenance", "--limit", "100"],
                 text=True, capture_output=True,
             )
+            # The aggregate checkpoint follows the individual process records.
+            # A busy runner can fill 100 slots before our fixture even starts.
+            # Keep the archive command's bounded default (10,000 records).
             epoch_query = subprocess.run(
                 [rescue, "archive", "query", "--no-config", sessions[0],
-                 "--source", "provenance-epoch", "--limit", "100"],
+                 "--source", "provenance-epoch"],
                 text=True, capture_output=True,
             )
             graph_query = subprocess.run(
@@ -329,7 +332,7 @@ def main() -> int:
                     f'"pid":{writable_pid}' not in identity_query.stdout or \
                     '"procfs_independence":"corroborating_not_independent"' not in identity_query.stdout:
                 raise RuntimeError("executable identity path replacement was not preserved in the finalized archive: " +
-                                   identity_query.stderr + identity_query.stdout)
+                                   (identity_query.stderr or "unexpected record contents"))
             if provenance_query.returncode != 0 or \
                     '"memory_provenance_model":"executable-memory-provenance-continuity-v1"' not in provenance_query.stdout or \
                     '"invariant":"suspicious-executable-memory-principal-coherence-v1"' not in provenance_query.stdout or \
@@ -342,7 +345,7 @@ def main() -> int:
                     f'"pid":{writable_pid}' not in provenance_query.stdout or \
                     '"memory_provenance_checkpoint":"true"' not in provenance_query.stdout:
                 raise RuntimeError("Executable-Memory Provenance transition/checkpoint was not preserved in the finalized archive: " +
-                                   provenance_query.stderr + provenance_query.stdout)
+                                   (provenance_query.stderr or "unexpected record contents"))
 
             if epoch_query.returncode != 0 or \
                     '"provenance_epoch_model":"execution-provenance-epoch-v1"' not in epoch_query.stdout or \
@@ -355,7 +358,7 @@ def main() -> int:
                     f'"pid":{writable_pid}' not in epoch_query.stdout or \
                     '"provenance_epoch_checkpoint":"true"' not in epoch_query.stdout:
                 raise RuntimeError("Execution Provenance Epoch transition/checkpoint was not preserved in the finalized archive: " +
-                                   epoch_query.stderr + epoch_query.stdout)
+                                   (epoch_query.stderr or "unexpected record contents"))
 
             if graph_query.returncode != 0 or \
                     '"graph_model":"temporal-consistency-graph-v1"' not in graph_query.stdout or \
@@ -367,7 +370,7 @@ def main() -> int:
                     f'"pid":{writable_pid}' not in graph_query.stdout or \
                     '"graph_checkpoint":"true"' not in graph_query.stdout:
                 raise RuntimeError("Temporal Consistency Graph seam/checkpoint was not preserved in the finalized archive: " +
-                                   graph_query.stderr + graph_query.stdout)
+                                   (graph_query.stderr or "unexpected record contents"))
 
             expected_signals = [
                 '"memory_signal":"writable_executable"',
